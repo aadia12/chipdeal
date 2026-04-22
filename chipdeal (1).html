@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ChipDeal — Poker Chip Calculator & Virtual Chips</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{--felt:#0d3b2e;--felt-mid:#124a3a;--felt-light:#1a5c49;--gold:#c9a84c;--gold-light:#e8c96a;--cream:#f5efe0;--cream-dark:#e8dfc8;--text-dark:#1a1a1a;--text-mid:#4a4a4a;--warn:#e07a30;--error:#cc3333;--card-bg:#ffffff;--border:#d6cdb8;--shadow:0 4px 24px rgba(0,0,0,0.10);--shadow-heavy:0 8px 40px rgba(0,0,0,0.18);--chip-red:#e03a3a;--chip-blue:#3a6bca;--chip-green:#2eab52}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--felt);color:var(--cream);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Ccircle cx='1' cy='1' r='0.5' fill='rgba(255,255,255,0.03)'/%3E%3Ccircle cx='3' cy='3' r='0.5' fill='rgba(255,255,255,0.03)'/%3E%3C/svg%3E");pointer-events:none;z-index:0}
+
+/* HEADER */
+header{position:relative;z-index:10;background:rgba(5,25,18,0.97);backdrop-filter:blur(12px);border-bottom:2px solid var(--gold);padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:64px;flex-shrink:0}
+.logo{display:flex;align-items:baseline;gap:8px;text-decoration:none}
+.logo-main{font-family:'Bebas Neue',sans-serif;font-size:2rem;color:var(--gold);letter-spacing:2px;line-height:1}
+.logo-sub{font-family:'DM Mono',monospace;font-size:0.65rem;color:var(--cream-dark);letter-spacing:3px;text-transform:uppercase;opacity:.7}
+.chip-pips{display:flex;gap:6px;align-items:center}
+.pip{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.3)}
+.pip.r{background:var(--chip-red)}.pip.b{background:var(--chip-blue)}.pip.g{background:var(--chip-green)}
+nav{display:flex;gap:4px}
+nav a{color:var(--cream-dark);text-decoration:none;font-size:.82rem;font-weight:500;padding:6px 14px;border-radius:4px;transition:all .2s;opacity:.7;letter-spacing:.5px;cursor:pointer}
+nav a:hover{opacity:1;background:rgba(201,168,76,.12);color:var(--gold-light)}
+nav a.active{opacity:1;background:rgba(201,168,76,.18);color:var(--gold-light)}
+.nav-new{font-size:.58rem;background:var(--chip-red);color:#fff;padding:2px 5px;border-radius:3px;letter-spacing:.5px;font-weight:700;vertical-align:middle;margin-left:3px}
+
+/* PAGES */
+.page{display:none;position:relative;z-index:1}
+.page.active{display:block}
+
+/* CALC LAYOUT */
+.layout{display:grid;grid-template-columns:1fr 240px;min-height:calc(100vh - 64px);max-width:1200px;margin:0 auto;padding:28px 24px;align-items:start;gap:0}
+.calc-wrapper{display:flex;flex-direction:column;gap:20px;padding-right:28px}
+.page-title{font-family:'Bebas Neue',sans-serif;font-size:2.6rem;color:var(--gold);letter-spacing:3px;line-height:1}
+.page-subtitle{font-size:.88rem;color:var(--cream-dark);opacity:.75;margin-top:4px;font-weight:300}
+.card{background:var(--card-bg);color:var(--text-dark);border-radius:12px;padding:24px;box-shadow:var(--shadow-heavy);border:1px solid rgba(201,168,76,.15)}
+.card-header{display:flex;align-items:center;gap:10px;margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid var(--border)}
+.step-badge{width:28px;height:28px;background:var(--felt);color:var(--gold);border-radius:50%;font-family:'Bebas Neue',sans-serif;font-size:1rem;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.card-title{font-family:'Bebas Neue',sans-serif;font-size:1.3rem;letter-spacing:2px;color:var(--felt)}
+.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.field-grid.three{grid-template-columns:1fr 1fr 1fr}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:1.2px;color:var(--text-mid)}
+.counter-row{display:flex;align-items:center;border:1.5px solid var(--border);border-radius:8px;overflow:hidden;height:44px}
+.counter-row button{width:40px;height:100%;background:var(--felt);color:var(--gold);border:none;font-size:1.2rem;cursor:pointer;transition:background .15s;flex-shrink:0;font-weight:600}
+.counter-row button:hover{background:var(--felt-mid)}
+.counter-row input{flex:1;border:none;text-align:center;font-family:'DM Mono',monospace;font-size:1rem;font-weight:500;color:var(--text-dark);background:white;outline:none;min-width:0}
+.input-prefix-wrap{display:flex;align-items:center;border:1.5px solid var(--border);border-radius:8px;overflow:hidden;height:44px}
+.input-prefix{background:var(--felt);color:var(--gold);padding:0 12px;font-family:'Bebas Neue',sans-serif;font-size:1.1rem;height:100%;display:flex;align-items:center;flex-shrink:0;letter-spacing:1px}
+.input-prefix-wrap input{flex:1;border:none;padding:0 12px;font-family:'DM Mono',monospace;font-size:1rem;font-weight:500;color:var(--text-dark);outline:none;background:white;min-width:0}
+.blinds-row{display:flex;align-items:center;gap:8px}
+.blinds-row .input-prefix-wrap{flex:1}
+.slash{color:var(--text-mid);font-weight:600;font-size:1.1rem;flex-shrink:0}
+.auto-btn{padding:8px 14px;background:var(--felt);color:var(--gold);border:none;border-radius:8px;font-size:.75rem;font-weight:600;cursor:pointer;letter-spacing:1px;transition:all .2s;white-space:nowrap;height:44px}
+.auto-btn:hover{background:var(--felt-mid)}.auto-btn.active{background:var(--gold);color:var(--felt)}
+.chip-row{display:grid;grid-template-columns:36px 1fr 110px 100px 36px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #f0ebe0;animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+.chip-swatch{width:32px;height:32px;border-radius:50%;border:3px solid rgba(0,0,0,.2);box-shadow:0 2px 6px rgba(0,0,0,.2),inset 0 1px 2px rgba(255,255,255,.3);cursor:pointer;position:relative;overflow:hidden;flex-shrink:0}
+.chip-swatch::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.3) 0%,transparent 60%);border-radius:50%}
+.chip-color-select{font-size:.82rem;color:var(--text-mid);font-weight:500;padding:6px 8px;border:1.5px solid var(--border);border-radius:6px;background:white;cursor:pointer;width:100%}
+.chip-input{padding:6px 10px;border:1.5px solid var(--border);border-radius:6px;font-family:'DM Mono',monospace;font-size:.88rem;width:100%;text-align:center}
+.chip-input:focus{outline:2px solid var(--gold);border-color:transparent}
+.remove-chip{width:28px;height:28px;border-radius:50%;border:1.5px solid #ddd;background:white;color:#aaa;font-size:1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0;line-height:1}
+.remove-chip:hover{background:#fee;border-color:#f99;color:var(--error)}
+.chip-header-row{display:grid;grid-template-columns:36px 1fr 110px 100px 36px;gap:10px;padding:0 0 8px}
+.chip-col-label{font-size:.68rem;font-weight:600;text-transform:uppercase;letter-spacing:1.2px;color:var(--text-mid);text-align:center}
+.chip-col-label:nth-child(2){text-align:left}
+.add-chip-btn{margin-top:14px;padding:10px 20px;background:transparent;color:var(--felt);border:2px dashed var(--felt-light);border-radius:8px;font-size:.82rem;font-weight:600;cursor:pointer;letter-spacing:.5px;transition:all .2s;width:100%}
+.add-chip-btn:hover{background:var(--felt);color:var(--gold);border-style:solid;border-color:var(--gold)}
+.result-card{background:var(--felt);color:var(--cream);border-radius:12px;border:2px solid var(--gold);overflow:hidden;box-shadow:var(--shadow-heavy)}
+.result-header{padding:18px 24px;background:rgba(0,0,0,.3);border-bottom:1px solid rgba(201,168,76,.3);display:flex;align-items:center;justify-content:space-between}
+.result-title{font-family:'Bebas Neue',sans-serif;font-size:1.5rem;color:var(--gold);letter-spacing:3px}
+.share-btn{padding:8px 18px;background:var(--gold);color:var(--felt);border:none;border-radius:6px;font-size:.78rem;font-weight:700;cursor:pointer;letter-spacing:1px;text-transform:uppercase;transition:all .2s}
+.share-btn:hover{background:var(--gold-light);transform:translateY(-1px)}
+.result-body{padding:24px}
+.result-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+.summary-stat{background:rgba(255,255,255,.07);border-radius:8px;padding:12px;text-align:center}
+.summary-stat .stat-val{font-family:'Bebas Neue',sans-serif;font-size:1.6rem;color:var(--gold);letter-spacing:1px;line-height:1}
+.summary-stat .stat-lbl{font-size:.65rem;text-transform:uppercase;letter-spacing:1.5px;color:rgba(245,239,224,.6);margin-top:4px;font-weight:500}
+.distribution-table{width:100%;border-collapse:separate;border-spacing:0 4px}
+.distribution-table th{font-size:.68rem;text-transform:uppercase;letter-spacing:1.5px;color:rgba(245,239,224,.5);font-weight:600;padding:6px 12px;text-align:center}
+.distribution-table th:first-child{text-align:left}
+.distribution-table td{padding:10px 12px;background:rgba(255,255,255,.06);text-align:center;font-family:'DM Mono',monospace;font-size:.92rem;font-weight:500}
+.distribution-table td:first-child{border-radius:8px 0 0 8px;text-align:left;font-family:'DM Sans',sans-serif;font-weight:600;display:flex;align-items:center;gap:10px}
+.distribution-table td:last-child{border-radius:0 8px 8px 0}
+.distribution-table tr:hover td{background:rgba(255,255,255,.1)}
+.chip-dot{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.3);box-shadow:0 1px 4px rgba(0,0,0,.3);flex-shrink:0}
+.bank-section{margin-top:20px;padding-top:16px;border-top:1px solid rgba(201,168,76,.2)}
+.bank-title{font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:2px;color:var(--gold);margin-bottom:12px;opacity:.8}
+.bank-table{width:100%;border-collapse:separate;border-spacing:0 3px}
+.bank-table td{padding:7px 12px;font-size:.82rem;font-family:'DM Mono',monospace;background:rgba(0,0,0,.15);text-align:center;color:rgba(245,239,224,.75)}
+.bank-table td:first-child{border-radius:6px 0 0 6px;text-align:left;font-family:'DM Sans',sans-serif;display:flex;align-items:center;gap:8px;font-size:.8rem}
+.bank-table td:last-child{border-radius:0 6px 6px 0}
+.bank-dot{width:16px;height:16px;border-radius:50%;flex-shrink:0;border:2px solid rgba(255,255,255,.25)}
+.warning-box{background:rgba(224,122,48,.15);border:1px solid rgba(224,122,48,.5);border-radius:8px;padding:12px 16px;margin-top:16px;font-size:.82rem;color:#f0a860;line-height:1.5;display:flex;gap:10px;align-items:flex-start}
+.empty-state{text-align:center;padding:40px 20px;opacity:.5;font-size:.88rem;color:var(--cream-dark)}
+.empty-state .big{font-size:3rem;margin-bottom:12px}
+.toggle-row{display:flex;align-items:center;gap:10px;font-size:.82rem;color:var(--text-mid);font-weight:500;margin-bottom:16px}
+.toggle{width:40px;height:22px;background:#ddd;border-radius:11px;cursor:pointer;position:relative;transition:background .2s;flex-shrink:0;border:none}
+.toggle.on{background:var(--felt)}
+.toggle::after{content:'';position:absolute;width:16px;height:16px;background:white;border-radius:50%;top:3px;left:3px;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.toggle.on::after{transform:translateX(18px)}
+
+/* SIDEBAR */
+.sidebar{position:sticky;top:28px;display:flex;flex-direction:column;gap:16px}
+.ad-block{background:rgba(5,25,18,.7);border:1px solid rgba(201,168,76,.25);border-radius:12px;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.ad-block:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(0,0,0,.3)}
+.ad-label{font-size:.6rem;text-transform:uppercase;letter-spacing:2px;color:rgba(245,239,224,.3);padding:6px 12px 4px;background:rgba(0,0,0,.2);font-weight:600}
+.ad-slot{padding:16px;min-height:160px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;cursor:pointer;text-decoration:none}
+.ad-slot .ad-icon{font-size:2.4rem}
+.ad-slot .ad-name{font-family:'Bebas Neue',sans-serif;font-size:1.1rem;letter-spacing:2px;color:var(--gold)}
+.ad-slot .ad-tagline{font-size:.72rem;color:rgba(245,239,224,.6);line-height:1.4;max-width:160px}
+.ad-slot .ad-cta{margin-top:6px;padding:6px 16px;background:var(--gold);color:var(--felt);border-radius:4px;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:1px}
+.advertise-box{border:2px dashed rgba(201,168,76,.3);border-radius:12px;padding:20px 16px;text-align:center;cursor:pointer;transition:all .2s}
+.advertise-box:hover{border-color:var(--gold);background:rgba(201,168,76,.05)}
+.advertise-box .av-icon{font-size:1.8rem;margin-bottom:8px}
+.advertise-box .av-title{font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:2px;color:var(--gold);margin-bottom:6px}
+.advertise-box .av-text{font-size:.72rem;color:rgba(245,239,224,.5);line-height:1.5;margin-bottom:12px}
+.advertise-box .av-cta{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--gold);border:1px solid var(--gold);padding:6px 14px;border-radius:4px;display:inline-block}
+
+/* TOAST */
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--felt);color:var(--gold);border:1px solid var(--gold);padding:12px 24px;border-radius:8px;font-size:.85rem;font-weight:600;z-index:9999;transition:transform .3s cubic-bezier(.34,1.56,.64,1);white-space:nowrap}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+/* ══ NO CHIPS PAGE ══ */
+#page-nochips{min-height:calc(100vh - 64px)}
+
+/* SETUP */
+.vc-setup{max-width:620px;margin:0 auto;padding:36px 24px;display:flex;flex-direction:column;gap:22px}
+.vc-hero-title{font-family:'Bebas Neue',sans-serif;font-size:3rem;color:var(--gold);letter-spacing:4px;line-height:1}
+.vc-hero-sub{font-size:.9rem;color:var(--cream-dark);opacity:.75;line-height:1.7;font-weight:300}
+.vc-card{background:rgba(255,255,255,.05);border:1px solid rgba(201,168,76,.2);border-radius:14px;padding:22px}
+.vc-card-title{font-family:'Bebas Neue',sans-serif;font-size:1.2rem;letter-spacing:2px;color:var(--gold);margin-bottom:16px}
+.vc-field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.vc-field:last-child{margin-bottom:0}
+.vc-field label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:1.2px;color:rgba(245,239,224,.55)}
+.vc-input{background:rgba(255,255,255,.1);border:1.5px solid rgba(201,168,76,.25);border-radius:8px;color:var(--cream);font-family:'DM Mono',monospace;font-size:1rem;padding:10px 14px;outline:none;width:100%;transition:border-color .2s}
+.vc-input:focus{border-color:var(--gold)}
+.vc-input::placeholder{color:rgba(245,239,224,.3)}
+.vc-player-list{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.vc-player-entry{display:flex;gap:8px;align-items:center;animation:fadeIn .2s ease}
+.vc-player-entry input{flex:1;background:rgba(255,255,255,.08);border:1.5px solid rgba(201,168,76,.2);border-radius:8px;color:var(--cream);font-family:'DM Sans',sans-serif;font-size:.9rem;padding:9px 14px;outline:none;transition:border-color .2s}
+.vc-player-entry input:focus{border-color:var(--gold)}
+.vc-player-entry input::placeholder{color:rgba(245,239,224,.3)}
+.vc-rm-btn{width:32px;height:32px;border-radius:50%;background:rgba(200,50,50,.15);border:1px solid rgba(200,50,50,.3);color:#f09090;font-size:1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s}
+.vc-rm-btn:hover{background:rgba(200,50,50,.3);color:#fdd}
+.vc-add-player{padding:9px;background:transparent;border:1.5px dashed rgba(201,168,76,.3);border-radius:8px;color:var(--gold-light);font-size:.82rem;font-weight:600;cursor:pointer;transition:all .2s;letter-spacing:.5px;width:100%}
+.vc-add-player:hover{background:rgba(201,168,76,.08);border-style:solid}
+.vc-start-btn{padding:16px;background:var(--gold);color:var(--felt);border:none;border-radius:10px;font-family:'Bebas Neue',sans-serif;font-size:1.5rem;letter-spacing:3px;cursor:pointer;transition:all .2s;width:100%}
+.vc-start-btn:hover{background:var(--gold-light);transform:translateY(-2px);box-shadow:0 6px 24px rgba(201,168,76,.3)}
+.vc-tip{font-size:.75rem;color:rgba(245,239,224,.4);line-height:1.5;text-align:center;padding:8px 0}
+
+/* GAME SCREEN */
+.vc-game{display:none;flex-direction:column;height:calc(100vh - 64px);overflow:hidden}
+.vc-game.active{display:flex}
+
+/* TOP BAR */
+.vc-topbar{display:flex;align-items:center;justify-content:space-between;padding:10px 20px;background:rgba(0,0,0,.45);border-bottom:1px solid rgba(201,168,76,.2);flex-shrink:0;gap:12px;flex-wrap:wrap}
+.vc-pot-block{display:flex;align-items:baseline;gap:8px}
+.vc-pot-label{font-size:.62rem;text-transform:uppercase;letter-spacing:2px;color:rgba(245,239,224,.45);font-weight:600}
+.vc-pot-val{font-family:'Bebas Neue',sans-serif;font-size:2.2rem;color:var(--gold);letter-spacing:2px;line-height:1}
+.vc-info-block{text-align:center}
+.vc-blinds-info{font-family:'DM Mono',monospace;font-size:.75rem;color:rgba(245,239,224,.5)}
+.vc-street-info{font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:2px;color:rgba(245,239,224,.7);margin-top:2px}
+.vc-topbar-btns{display:flex;gap:6px;flex-wrap:wrap}
+.vc-tb-btn{padding:6px 13px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:6px;color:var(--cream-dark);font-size:.74rem;font-weight:600;cursor:pointer;letter-spacing:.4px;transition:all .2s}
+.vc-tb-btn:hover{background:rgba(255,255,255,.16)}
+.vc-tb-btn.primary{background:rgba(201,168,76,.2);border-color:rgba(201,168,76,.4);color:var(--gold-light)}
+.vc-tb-btn.primary:hover{background:rgba(201,168,76,.32)}
+.vc-tb-btn.danger{border-color:rgba(200,50,50,.35);color:#f09090}
+.vc-tb-btn.danger:hover{background:rgba(200,50,50,.2)}
+
+/* PLAYERS GRID */
+.vc-players-grid{flex:1;overflow-y:auto;padding:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;align-content:start}
+.vc-player-card{background:rgba(255,255,255,.06);border:1.5px solid rgba(201,168,76,.14);border-radius:12px;padding:14px 16px;transition:all .2s;position:relative}
+.vc-player-card.active-turn{border-color:var(--gold);background:rgba(201,168,76,.1);box-shadow:0 0 18px rgba(201,168,76,.2)}
+.vc-player-card.folded{opacity:.4;border-color:rgba(255,255,255,.07)}
+.vc-player-card.all-in{border-color:#e07030;background:rgba(224,112,48,.08)}
+/* Dealer badge */
+.vc-player-card.dealer::before{content:'D';position:absolute;top:-9px;right:12px;background:var(--gold);color:var(--felt);font-family:'Bebas Neue',sans-serif;font-size:.8rem;padding:1px 8px;border-radius:3px;letter-spacing:1px}
+/* SB/BB badge */
+.vc-blind-badge{position:absolute;top:-9px;left:12px;font-family:'Bebas Neue',sans-serif;font-size:.7rem;padding:1px 7px;border-radius:3px;letter-spacing:.5px}
+.vc-blind-badge.sb{background:#3a6bca;color:#fff}
+.vc-blind-badge.bb{background:#2eab52;color:#fff}
+.vc-player-name{font-weight:600;font-size:.93rem;margin-bottom:3px;color:var(--cream);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vc-player-stack{font-family:'Bebas Neue',sans-serif;font-size:1.9rem;color:var(--gold-light);letter-spacing:1px;line-height:1;margin-bottom:6px}
+.vc-player-stack.low{color:#e07030}
+.vc-player-stack.zero{color:#f09090}
+.vc-bet-row{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.vc-bet-label{font-size:.62rem;text-transform:uppercase;letter-spacing:1.2px;color:rgba(245,239,224,.38);font-weight:600}
+.vc-player-bet{font-family:'DM Mono',monospace;font-size:.85rem;color:var(--cream-dark)}
+.vc-status-badge{display:inline-block;font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;padding:2px 8px;border-radius:3px}
+.vc-status-badge.acting{background:rgba(46,171,82,.22);color:#7de0a0}
+.vc-status-badge.waiting{background:rgba(255,255,255,.09);color:rgba(245,239,224,.45)}
+.vc-status-badge.folded{background:rgba(200,50,50,.18);color:#f09090}
+.vc-status-badge.allin{background:rgba(224,112,48,.22);color:#f0a860}
+
+/* LOG */
+.vc-log{background:rgba(0,0,0,.3);border-top:1px solid rgba(255,255,255,.05);padding:5px 18px;max-height:62px;overflow-y:auto;flex-shrink:0;display:flex;flex-direction:column;gap:1px}
+.vc-log-entry{font-size:.73rem;color:rgba(245,239,224,.45);line-height:1.45}
+.vc-log-entry.hi{color:var(--gold-light)}
+
+/* ACTION BAR */
+.vc-action-bar{background:rgba(0,0,0,.55);border-top:1.5px solid rgba(201,168,76,.2);padding:12px 18px;flex-shrink:0}
+.vc-action-title{font-size:.66rem;text-transform:uppercase;letter-spacing:1.8px;color:rgba(245,239,224,.38);margin-bottom:9px;font-weight:600}
+.vc-turn-name{color:var(--gold-light);font-weight:700;text-transform:none;letter-spacing:0}
+.vc-action-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.vc-btn{padding:9px 18px;border:none;border-radius:8px;font-family:'Bebas Neue',sans-serif;font-size:.95rem;letter-spacing:1.5px;cursor:pointer;transition:all .18s;flex-shrink:0}
+.vc-btn:hover{transform:translateY(-1px)}
+.vc-btn:disabled{opacity:.3;cursor:not-allowed;transform:none}
+.vc-btn.fold{background:rgba(200,50,50,.2);color:#f09090;border:1px solid rgba(200,50,50,.4)}
+.vc-btn.fold:hover{background:rgba(200,50,50,.35)}
+.vc-btn.check{background:rgba(255,255,255,.1);color:var(--cream);border:1px solid rgba(255,255,255,.2)}
+.vc-btn.check:hover{background:rgba(255,255,255,.18)}
+.vc-btn.call{background:rgba(58,107,202,.3);color:#a0c0f8;border:1px solid rgba(58,107,202,.5)}
+.vc-btn.call:hover{background:rgba(58,107,202,.45)}
+.vc-btn.raise{background:rgba(46,171,82,.25);color:#7de0a0;border:1px solid rgba(46,171,82,.4)}
+.vc-btn.raise:hover{background:rgba(46,171,82,.4)}
+.vc-btn.allin{background:rgba(224,112,48,.25);color:#f0a860;border:1px solid rgba(224,112,48,.5)}
+.vc-btn.allin:hover{background:rgba(224,112,48,.4)}
+.vc-raise-wrap{display:flex;align-items:center;gap:6px;flex:1;min-width:160px}
+.vc-raise-input{background:rgba(255,255,255,.1);border:1.5px solid rgba(201,168,76,.3);border-radius:8px;color:var(--cream);font-family:'DM Mono',monospace;font-size:.92rem;padding:8px 11px;outline:none;width:100%;min-width:70px}
+.vc-raise-input:focus{border-color:var(--gold)}
+
+/* MODALS */
+.vc-overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:500;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.vc-modal{background:#0f3a2c;border:2px solid var(--gold);border-radius:16px;padding:28px;max-width:430px;width:92%;box-shadow:0 20px 60px rgba(0,0,0,.6);max-height:85vh;overflow-y:auto}
+.vc-modal-title{font-family:'Bebas Neue',sans-serif;font-size:1.8rem;color:var(--gold);letter-spacing:3px;margin-bottom:14px}
+.vc-modal-body{margin-bottom:18px;font-size:.88rem;line-height:1.6;color:var(--cream-dark)}
+.vc-modal-note{font-size:.77rem;color:rgba(245,239,224,.5);margin-bottom:10px}
+.vc-modal-btns{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.vm-btn{padding:10px 22px;border-radius:8px;font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:1.5px;cursor:pointer;border:none;transition:all .2s}
+.vm-btn.primary{background:var(--gold);color:var(--felt)}
+.vm-btn.primary:hover{background:var(--gold-light)}
+.vm-btn.secondary{background:rgba(255,255,255,.1);color:var(--cream);border:1px solid rgba(255,255,255,.2)}
+.vm-btn.secondary:hover{background:rgba(255,255,255,.18)}
+.vm-btn.danger{background:rgba(200,50,50,.25);color:#f09090;border:1px solid rgba(200,50,50,.4)}
+.vm-btn.danger:hover{background:rgba(200,50,50,.4)}
+
+/* Winner list */
+.winner-list{display:flex;flex-direction:column;gap:7px;margin-bottom:8px}
+.winner-opt{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:8px;background:rgba(255,255,255,.07);cursor:pointer;transition:all .2s;border:1.5px solid transparent;user-select:none}
+.winner-opt:hover{background:rgba(255,255,255,.11);border-color:rgba(201,168,76,.25)}
+.winner-opt.selected{background:rgba(201,168,76,.14);border-color:var(--gold)}
+.winner-opt input[type=checkbox]{accent-color:var(--gold);width:16px;height:16px;cursor:pointer;flex-shrink:0}
+.winner-opt-name{font-weight:600;font-size:.9rem}
+.winner-opt-stack{font-size:.75rem;color:rgba(245,239,224,.5);font-family:'DM Mono',monospace}
+
+/* Rebuy */
+.rebuy-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.rebuy-row:last-child{border-bottom:none}
+.rebuy-name{flex:1;font-weight:500;font-size:.88rem}
+.rebuy-stack{font-family:'DM Mono',monospace;font-size:.78rem;color:rgba(245,239,224,.55);white-space:nowrap}
+.rebuy-input{background:rgba(255,255,255,.1);border:1.5px solid rgba(201,168,76,.25);border-radius:6px;color:var(--cream);font-family:'DM Mono',monospace;font-size:.88rem;padding:6px 10px;outline:none;width:88px;text-align:center}
+.rebuy-input:focus{border-color:var(--gold)}
+
+/* Round summary */
+.rs-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:.88rem}
+.rs-row:last-child{border-bottom:none}
+.rs-name{font-weight:500}
+.rs-val{font-family:'DM Mono',monospace;font-weight:600}
+.rs-val.pos{color:#7de0a0}
+.rs-val.neg{color:#f09090}
+.rs-val.zero{color:rgba(245,239,224,.4)}
+
+@media(max-width:780px){
+  .layout{grid-template-columns:1fr;padding:16px}
+  .calc-wrapper{padding-right:0}
+  .sidebar{position:static;flex-direction:row;flex-wrap:wrap}
+  .ad-block,.advertise-box{flex:1 1 calc(50% - 8px)}
+  .field-grid,.field-grid.three{grid-template-columns:1fr}
+  .vc-players-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <a class="logo" href="#">
+    <div class="chip-pips"><span class="pip r"></span><span class="pip b"></span><span class="pip g"></span></div>
+    <span class="logo-main">ChipDeal</span>
+    <span class="logo-sub">Poker Setup</span>
+  </a>
+  <nav>
+    <a onclick="showPage('calc')" id="nav-calc" class="active">Calculator</a>
+    <a onclick="showPage('nochips')" id="nav-nochips">No Chips <span class="nav-new">NEW</span></a>
+    <a href="#">Chip Guide</a>
+    <a href="#">Advertise</a>
+  </nav>
+</header>
+
+<!-- ══ CALCULATOR PAGE ══ -->
+<div class="page active" id="page-calc">
+  <div class="layout">
+    <div class="calc-wrapper">
+      <div>
+        <div class="page-title">Chip Calculator</div>
+        <div class="page-subtitle">Enter your game details — get an instant chip distribution.</div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="step-badge">1</div><div class="card-title">Game Setup</div></div>
+        <div class="field-grid three">
+          <div class="field"><label>Buy-In</label>
+            <div class="input-prefix-wrap"><span class="input-prefix">$</span><input type="number" id="buyin" value="20" min="1" oninput="autoUpdate()"/></div></div>
+          <div class="field"><label>Players</label>
+            <div class="counter-row"><button onclick="adj('players',-1)">−</button><input type="number" id="players" value="6" min="2" max="20" oninput="autoUpdate()"/><button onclick="adj('players',1)">+</button></div></div>
+          <div class="field" style="grid-column:1/-1"><label>Blinds (small / big)</label>
+            <div class="blinds-row">
+              <div class="input-prefix-wrap"><span class="input-prefix">$</span><input type="number" id="sb" value="0.10" min="0.01" step="0.01" oninput="disableAuto();autoUpdate()"/></div>
+              <span class="slash">/</span>
+              <div class="input-prefix-wrap"><span class="input-prefix">$</span><input type="number" id="bb" value="0.20" min="0.01" step="0.01" oninput="disableAuto();autoUpdate()"/></div>
+              <button class="auto-btn active" id="autoBtn" onclick="toggleAuto()">Auto</button>
+            </div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="step-badge">2</div><div class="card-title">Your Chip Set</div></div>
+        <div class="toggle-row"><button class="toggle" id="markedToggle" onclick="toggleMarked()"></button><span id="markedLabel">Values printed on chips</span></div>
+        <div class="chip-header-row">
+          <div class="chip-col-label">Color</div><div class="chip-col-label" style="text-align:left">Name</div>
+          <div class="chip-col-label">Value ($)</div><div class="chip-col-label">Count</div><div class="chip-col-label"></div>
+        </div>
+        <div id="chipRows"></div>
+        <button class="add-chip-btn" onclick="addChip()">+ Add Chip Color</button>
+      </div>
+      <div id="resultSection"></div>
+    </div>
+    <aside class="sidebar">
+      <div class="ad-block"><div class="ad-label">Sponsored</div>
+        <a class="ad-slot" href="#" onclick="return false"><div class="ad-icon">🃏</div><div class="ad-name">Ace Card Shop</div><div class="ad-tagline">Premium poker sets, chips & accessories delivered fast.</div><div class="ad-cta">Shop Now</div></a></div>
+      <div class="ad-block"><div class="ad-label">Sponsored</div>
+        <a class="ad-slot" href="#" onclick="return false"><div class="ad-icon">🍺</div><div class="ad-name">DraftKing Snacks</div><div class="ad-tagline">Game night fuel. Snack boxes curated for poker players.</div><div class="ad-cta">Order Now</div></a></div>
+      <div class="advertise-box" onclick="alert('Contact us at ads@chipdeal.com to advertise here!')">
+        <div class="av-icon">📣</div><div class="av-title">Advertise Here</div>
+        <div class="av-text">Reach thousands of home poker players every week. Flexible rates for all budgets.</div>
+        <div class="av-cta">Get in Touch</div></div>
+    </aside>
+  </div>
+</div>
+
+<!-- ══ NO CHIPS PAGE ══ -->
+<div class="page" id="page-nochips">
+
+  <!-- SETUP SCREEN -->
+  <div id="vc-setup" class="vc-setup">
+    <div>
+      <div class="vc-hero-title">No Chips?</div>
+      <div class="vc-hero-sub">No problem. Play poker with real cards and track every player's chips digitally right here. One person runs this screen — everyone else plays as normal. No chip set required.</div>
+    </div>
+    <div class="vc-card">
+      <div class="vc-card-title">Game Settings</div>
+      <div class="vc-field"><label>Starting Stack (chips per player)</label><input class="vc-input" type="number" id="vc-stack" value="1000" min="100" step="100"/></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="vc-field"><label>Small Blind</label><input class="vc-input" type="number" id="vc-sb" value="5" min="1"/></div>
+        <div class="vc-field"><label>Big Blind</label><input class="vc-input" type="number" id="vc-bb" value="10" min="1"/></div>
+      </div>
+    </div>
+    <div class="vc-card">
+      <div class="vc-card-title">Players</div>
+      <div class="vc-player-list" id="vc-plist"></div>
+      <button class="vc-add-player" onclick="vcAddPlayerRow()">+ Add Player</button>
+    </div>
+    <button class="vc-start-btn" onclick="vcStartGame()">Deal Me In →</button>
+    <div class="vc-tip">💡 Tip: One person hosts on a shared screen or laptop. Players keep their cards face-down as usual — only stacks are tracked here.</div>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div id="vc-game" class="vc-game">
+
+    <div class="vc-topbar">
+      <div class="vc-pot-block">
+        <span class="vc-pot-label">Pot</span>
+        <span class="vc-pot-val" id="g-pot">$0</span>
+      </div>
+      <div class="vc-info-block">
+        <div class="vc-blinds-info" id="g-blinds"></div>
+        <div class="vc-street-info" id="g-street">Pre-Flop • Round 1</div>
+      </div>
+      <div class="vc-topbar-btns">
+        <button class="vc-tb-btn" onclick="vcOpenRebuy()">💰 Rebuy</button>
+        <button class="vc-tb-btn primary" onclick="vcNextStreet()">Next Street ▸</button>
+        <button class="vc-tb-btn primary" onclick="vcOpenWinner()">🏆 End Round</button>
+        <button class="vc-tb-btn danger" onclick="vcConfirmEnd()">✕ End Game</button>
+      </div>
+    </div>
+
+    <div class="vc-players-grid" id="g-grid"></div>
+
+    <div class="vc-log" id="g-log"></div>
+
+    <div class="vc-action-bar">
+      <div class="vc-action-title">Acting: <span class="vc-turn-name" id="g-turn">—</span></div>
+      <div class="vc-action-row">
+        <button class="vc-btn fold"  onclick="doAction('fold')">Fold</button>
+        <button class="vc-btn check" id="g-check" onclick="doAction('check')">Check</button>
+        <button class="vc-btn call"  id="g-call"  onclick="doAction('call')">Call</button>
+        <div class="vc-raise-wrap">
+          <input class="vc-raise-input" id="g-raise-amt" type="number" min="1" placeholder="Raise to…"/>
+          <button class="vc-btn raise" onclick="doAction('raise')">Raise</button>
+        </div>
+        <button class="vc-btn allin" onclick="doAction('allin')">All In</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: WINNER -->
+<div class="vc-overlay" id="m-winner" style="display:none">
+  <div class="vc-modal">
+    <div class="vc-modal-title">🏆 Who Won?</div>
+    <div class="vc-modal-body">
+      <div class="vc-modal-note">Select winner(s). Multiple winners split the pot evenly.</div>
+      <div class="winner-list" id="m-winner-list"></div>
+      <div id="m-split-note" style="font-size:.78rem;color:var(--gold-light);margin-top:8px;min-height:18px"></div>
+    </div>
+    <div class="vc-modal-btns">
+      <button class="vm-btn secondary" onclick="closeM('m-winner')">Cancel</button>
+      <button class="vm-btn primary" onclick="vcAwardPot()">Award Pot</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: REBUY -->
+<div class="vc-overlay" id="m-rebuy" style="display:none">
+  <div class="vc-modal">
+    <div class="vc-modal-title">💰 Rebuy</div>
+    <div class="vc-modal-body">
+      <div class="vc-modal-note">Enter amount to add to any player's stack.</div>
+      <div id="m-rebuy-list"></div>
+    </div>
+    <div class="vc-modal-btns">
+      <button class="vm-btn secondary" onclick="closeM('m-rebuy')">Cancel</button>
+      <button class="vm-btn primary" onclick="vcApplyRebuy()">Apply</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: ROUND SUMMARY -->
+<div class="vc-overlay" id="m-summary" style="display:none">
+  <div class="vc-modal">
+    <div class="vc-modal-title" id="m-sum-title">Round Complete</div>
+    <div class="vc-modal-body" id="m-sum-body"></div>
+    <div class="vc-modal-btns">
+      <button class="vm-btn primary" onclick="vcNewRound()">Next Round →</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: CONFIRM END -->
+<div class="vc-overlay" id="m-confirm" style="display:none">
+  <div class="vc-modal">
+    <div class="vc-modal-title">End Game?</div>
+    <div class="vc-modal-body">This will end the current game and return to setup. All progress will be lost.</div>
+    <div class="vc-modal-btns">
+      <button class="vm-btn secondary" onclick="closeM('m-confirm')">Cancel</button>
+      <button class="vm-btn danger" onclick="vcEndGame()">Yes, End Game</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ═══════════════════════════════════════
+   NAV
+═══════════════════════════════════════ */
+function showPage(p){
+  document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('nav a').forEach(el=>el.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  document.getElementById('nav-'+p).classList.add('active');
+}
+
+/* ═══════════════════════════════════════
+   CALCULATOR
+═══════════════════════════════════════ */
+const CHIP_COLORS=[{name:'White',hex:'#f0f0f0'},{name:'Red',hex:'#e03a3a'},{name:'Blue',hex:'#3a6bca'},{name:'Green',hex:'#2eab52'},{name:'Black',hex:'#1a1a1a'},{name:'Purple',hex:'#8a3ac9'},{name:'Yellow',hex:'#e0c020'},{name:'Pink',hex:'#e060a0'},{name:'Orange',hex:'#e07030'},{name:'Gray',hex:'#909090'}];
+let chips=[{colorIdx:0,value:1,count:100},{colorIdx:1,value:5,count:100},{colorIdx:2,value:10,count:60},{colorIdx:3,value:25,count:40},{colorIdx:4,value:100,count:20}];
+let autoBlindMode=true,markedMode=false;
+function initCalc(){renderChipRows();setAutoBlind();autoUpdate();}
+function adj(id,d){const el=document.getElementById(id);let v=parseInt(el.value)+d;if(id==='players')v=Math.max(2,Math.min(20,v));el.value=v;autoUpdate();}
+function toggleAuto(){autoBlindMode=!autoBlindMode;document.getElementById('autoBtn').className='auto-btn'+(autoBlindMode?' active':'');if(autoBlindMode)setAutoBlind();}
+function disableAuto(){autoBlindMode=false;document.getElementById('autoBtn').className='auto-btn';}
+function setAutoBlind(){const b=parseFloat(document.getElementById('buyin').value)||20;const bb=+(b/100).toPrecision(2);document.getElementById('bb').value=bb;document.getElementById('sb').value=+(bb/2).toPrecision(2);}
+function toggleMarked(){markedMode=!markedMode;document.getElementById('markedToggle').className='toggle'+(markedMode?' on':'');document.getElementById('markedLabel').textContent=markedMode?'Values printed on chips (marked mode)':'Values printed on chips';autoUpdate();}
+function renderChipRows(){const c=document.getElementById('chipRows');c.innerHTML='';chips.forEach((chip,i)=>{const col=CHIP_COLORS[chip.colorIdx];const row=document.createElement('div');row.className='chip-row';const sw=document.createElement('div');sw.className='chip-swatch';sw.style.background=col.hex;sw.title='Click to cycle color';sw.onclick=()=>cycleColor(i);const sel=document.createElement('select');sel.className='chip-color-select';CHIP_COLORS.forEach((cc,ci)=>{const o=document.createElement('option');o.value=ci;o.textContent=cc.name;if(ci===chip.colorIdx)o.selected=true;sel.appendChild(o);});sel.onchange=()=>{chips[i].colorIdx=parseInt(sel.value);renderChipRows();autoUpdate();};const vi=document.createElement('input');vi.type='number';vi.className='chip-input';vi.value=chip.value;vi.min='0.01';vi.step='0.01';vi.placeholder='Value';vi.oninput=()=>{chips[i].value=parseFloat(vi.value)||0;autoUpdate();};const ci2=document.createElement('input');ci2.type='number';ci2.className='chip-input';ci2.value=chip.count;ci2.min='0';ci2.placeholder='Count';ci2.oninput=()=>{chips[i].count=parseInt(ci2.value)||0;autoUpdate();};const rm=document.createElement('button');rm.className='remove-chip';rm.innerHTML='×';rm.onclick=()=>{chips.splice(i,1);renderChipRows();autoUpdate();};row.append(sw,sel,vi,ci2,rm);c.appendChild(row);});}
+function cycleColor(i){chips[i].colorIdx=(chips[i].colorIdx+1)%CHIP_COLORS.length;renderChipRows();autoUpdate();}
+function addChip(){const used=chips.map(c=>c.colorIdx);let next=0;for(let ci=0;ci<CHIP_COLORS.length;ci++){if(!used.includes(ci)){next=ci;break;}}chips.push({colorIdx:next,value:0,count:0});renderChipRows();autoUpdate();}
+function autoUpdate(){if(autoBlindMode)setAutoBlind();calculate();}
+function calculate(){const buyin=parseFloat(document.getElementById('buyin').value)||0,players=parseInt(document.getElementById('players').value)||0,sb=parseFloat(document.getElementById('sb').value)||0,bb=parseFloat(document.getElementById('bb').value)||0;const sec=document.getElementById('resultSection');const warn=[];const valid=chips.filter(c=>c.value>0&&c.count>0);if(buyin<=0||players<=0||valid.length===0){sec.innerHTML=`<div class="result-card"><div class="result-body"><div class="empty-state"><div class="big">🃏</div>Enter your buy-in, players, and chip inventory.</div></div></div>`;return;}const sorted=[...valid].sort((a,b)=>a.value-b.value);if(sorted[0].value>sb&&sb>0)warn.push(`Smallest chip ($${sorted[0].value}) > small blind ($${sb}).`);let rem=buyin;const dist=[];for(let ci=sorted.length-1;ci>=0;ci--){const chip=sorted[ci];const pp=Math.min(Math.floor(rem/chip.value),Math.floor(chip.count/players));dist.push({...chip,perPlayer:pp,allocated:pp*players,leftInBank:chip.count-pp*players});rem-=pp*chip.value;}dist.reverse();const tot=dist.reduce((s,d)=>s+d.perPlayer*d.value,0),totC=dist.reduce((s,d)=>s+d.perPlayer,0),totB=dist.reduce((s,d)=>s+d.leftInBank,0),bbD=bb>0?Math.round(tot/bb):0;if(Math.abs(tot-buyin)>0.01)warn.push(`Stack ($${tot.toFixed(2)}) doesn't match buy-in ($${buyin}).`);if(bbD>0&&(bbD<50||bbD>200))warn.push(`Starting depth ${bbD} BBs — ideal 50–150 BBs.`);const fv=v=>v%1===0?v:v.toFixed(2);const trows=dist.map(d=>{const c=CHIP_COLORS[d.colorIdx];return`<tr><td><span class="chip-dot" style="background:${c.hex}"></span>${c.name}</td><td>$${fv(d.value)}</td><td>${d.perPlayer}</td><td>$${(d.perPlayer*d.value).toFixed(2)}</td></tr>`;}).join('');const brows=dist.map(d=>{const c=CHIP_COLORS[d.colorIdx];return`<tr><td><span class="bank-dot" style="background:${c.hex}"></span>${c.name}</td><td>$${fv(d.value)}</td><td>${d.allocated} dealt</td><td>${d.leftInBank} bank</td></tr>`;}).join('');const whtml=warn.map(w=>`<div class="warning-box"><span>⚠️</span><span>${w}</span></div>`).join('');sec.innerHTML=`<div class="result-card"><div class="result-header"><div class="result-title">Distribution</div><button class="share-btn" onclick="shareConfig()">📋 Copy Link</button></div><div class="result-body"><div class="result-summary"><div class="summary-stat"><div class="stat-val">$${fv(tot)}</div><div class="stat-lbl">Stack Value</div></div><div class="summary-stat"><div class="stat-val">${totC}</div><div class="stat-lbl">Chips/Player</div></div><div class="summary-stat"><div class="stat-val">${bbD>0?bbD+'bb':'—'}</div><div class="stat-lbl">Starting Depth</div></div></div><table class="distribution-table"><thead><tr><th>Color</th><th>Value</th><th>Per Player</th><th>Subtotal</th></tr></thead><tbody>${trows}</tbody></table><div class="bank-section"><div class="bank-title">Bank / Rebuys (${totB} chips)</div><table class="bank-table"><tbody>${brows}</tbody></table></div>${whtml}</div></div>`;}
+function shareConfig(){const url=window.location.href.split('?')[0];const p=new URLSearchParams({buyin:document.getElementById('buyin').value,players:document.getElementById('players').value,sb:document.getElementById('sb').value,bb:document.getElementById('bb').value,chips:JSON.stringify(chips)});navigator.clipboard.writeText(url+'?'+p).then(()=>toast('Link copied!')).catch(()=>toast('Copy failed.'));}
+function loadFromURL(){const p=new URLSearchParams(window.location.search);if(p.get('buyin'))document.getElementById('buyin').value=p.get('buyin');if(p.get('players'))document.getElementById('players').value=p.get('players');if(p.get('sb')){document.getElementById('sb').value=p.get('sb');disableAuto();}if(p.get('bb'))document.getElementById('bb').value=p.get('bb');if(p.get('chips')){try{chips=JSON.parse(p.get('chips'));}catch(e){}}}
+
+/* ═══════════════════════════════════════
+   VIRTUAL CHIPS — STATE
+═══════════════════════════════════════ */
+let G = {
+  players:[],   // {id,name,stack,bet,status:'active'|'folded'|'allin'}
+  pot:0,
+  currentBet:0, // highest bet this street
+  turnIdx:0,    // index of player whose turn it is
+  dealerIdx:0,
+  round:1,
+  street:0,     // 0=preflop,1=flop,2=turn,3=river
+  sb:5, bb:10,
+  startStack:1000,
+  roundStartStacks:[],
+  log:[],
+  hasActed:new Set() // player ids who have acted this street
+};
+const STREETS=['Pre-Flop','Flop','Turn','River'];
+
+/* ── SETUP ── */
+function vcAddPlayerRow(name=''){
+  const list=document.getElementById('vc-plist');
+  const n=list.children.length+1;
+  const div=document.createElement('div');div.className='vc-player-entry';
+  div.innerHTML=`<input type="text" placeholder="Player ${n}" value="${he(name)}"/><button class="vc-rm-btn" onclick="this.parentElement.remove()">×</button>`;
+  list.appendChild(div);
+}
+
+function vcStartGame(){
+  const rows=document.querySelectorAll('#vc-plist .vc-player-entry input');
+  if(rows.length<2){toast('Add at least 2 players!');return;}
+  G.startStack=parseInt(document.getElementById('vc-stack').value)||1000;
+  G.sb=parseInt(document.getElementById('vc-sb').value)||5;
+  G.bb=parseInt(document.getElementById('vc-bb').value)||10;
+  G.players=Array.from(rows).map((inp,i)=>({id:i,name:inp.value.trim()||'Player '+(i+1),stack:G.startStack,bet:0,status:'active'}));
+  G.round=1;G.dealerIdx=0;
+  document.getElementById('vc-setup').style.display='none';
+  document.getElementById('vc-game').classList.add('active');
+  vcBeginRound();
+}
+
+/* ── ROUND / STREET SETUP ── */
+function vcBeginRound(){
+  G.roundStartStacks=G.players.map(p=>({id:p.id,stack:p.stack}));
+  G.pot=0;G.currentBet=0;G.street=0;G.hasActed=new Set();
+  G.players.forEach(p=>{if(p.stack>0)p.status='active';p.bet=0;});
+  const alive=G.players.filter(p=>p.stack>0);
+  if(alive.length<2){toast('Not enough players with chips!');return;}
+  // Post blinds
+  const sbI=nextActive(G.dealerIdx,1);
+  const bbI=nextActive(sbI,1);
+  postBlind(sbI,G.sb);
+  postBlind(bbI,G.bb);
+  G.currentBet=G.bb;
+  // UTG acts first preflop
+  G.turnIdx=nextActive(bbI,1);
+  glog(`▶ Round ${G.round} — ${G.players[G.dealerIdx].name} deals.`,true);
+  glog(`${G.players[sbI].name} posts SB $${G.sb} · ${G.players[bbI].name} posts BB $${G.bb}.`);
+  render();
+}
+
+function nextActive(fromIdx,skip=1){
+  let idx=fromIdx;
+  for(let s=0;s<skip;s++){
+    let loops=0;
+    do{idx=(idx+1)%G.players.length;loops++;}while((G.players[idx].status!=='active'||G.players[idx].stack<=0)&&loops<=G.players.length);
+  }
+  return idx;
+}
+
+function postBlind(pi,amount){
+  const p=G.players[pi];const amt=Math.min(amount,p.stack);
+  p.stack-=amt;p.bet+=amt;G.pot+=amt;
+  if(p.stack===0)p.status='allin';
+}
+
+/* ── RENDER ── */
+function render(){
+  // Topbar
+  document.getElementById('g-pot').textContent='$'+G.pot.toLocaleString();
+  document.getElementById('g-blinds').textContent=`Blinds $${G.sb}/$${G.bb}`;
+  document.getElementById('g-street').textContent=`${STREETS[G.street]} · Round ${G.round}`;
+
+  // Grid
+  const grid=document.getElementById('g-grid');grid.innerHTML='';
+  G.players.forEach((p,i)=>{
+    const isDealer=i===G.dealerIdx;
+    const sbI=sbIdx();const bbI=bbIdx();
+    const isTurn=i===G.turnIdx&&p.status==='active';
+    let cls='vc-player-card';
+    if(isTurn)cls+=' active-turn';
+    if(p.status==='folded')cls+=' folded';
+    if(p.status==='allin')cls+=' all-in';
+    if(isDealer)cls+=' dealer';
+    const blindBadge=(i===sbI&&p.status!=='folded')?`<span class="vc-blind-badge sb">SB</span>`:(i===bbI&&p.status!=='folded')?`<span class="vc-blind-badge bb">BB</span>`:'';
+    const stackCls=p.stack===0?' zero':p.stack<G.bb*5?' low':'';
+    const statusBadge=p.status==='folded'?'<span class="vc-status-badge folded">Folded</span>':p.status==='allin'?'<span class="vc-status-badge allin">All In</span>':isTurn?'<span class="vc-status-badge acting">Acting</span>':'<span class="vc-status-badge waiting">Waiting</span>';
+    grid.innerHTML+=`<div class="${cls}" onclick="setTurn(${i})">${blindBadge}
+      <div class="vc-player-name">${he(p.name)}</div>
+      <div class="vc-player-stack${stackCls}">$${p.stack.toLocaleString()}</div>
+      <div class="vc-bet-row"><span class="vc-bet-label">Bet</span><span class="vc-player-bet">${p.bet>0?'$'+p.bet:'—'}</span></div>
+      ${statusBadge}
+    </div>`;
+  });
+
+  // Action bar
+  const cur=G.players[G.turnIdx];
+  document.getElementById('g-turn').textContent=cur?cur.name:'—';
+  const callAmt=cur?Math.min(G.currentBet-cur.bet,cur.stack):0;
+  const canCheck=cur&&cur.bet>=G.currentBet;
+  document.getElementById('g-check').style.display=canCheck?'':'none';
+  document.getElementById('g-call').style.display=canCheck?'none':'';
+  if(!canCheck)document.getElementById('g-call').textContent=`Call $${callAmt}`;
+  document.getElementById('g-raise-amt').placeholder=`Min $${G.currentBet+G.bb}`;
+}
+
+function sbIdx(){return nextActive(G.dealerIdx,1);}
+function bbIdx(){return nextActive(G.dealerIdx,2);}
+function setTurn(i){if(G.players[i].status==='active'&&G.players[i].stack>0){G.turnIdx=i;render();glog(`Turn manually set to ${G.players[i].name}.`);}}
+
+/* ── ACTIONS ── */
+function doAction(type){
+  const p=G.players[G.turnIdx];
+  if(!p||p.status!=='active')return;
+  G.hasActed.add(p.id);
+
+  if(type==='fold'){
+    p.status='folded';glog(`${p.name} folds.`);
+  } else if(type==='check'){
+    if(p.bet<G.currentBet){toast("Can't check — there's a bet to call!");return;}
+    glog(`${p.name} checks.`);
+  } else if(type==='call'){
+    const ca=Math.min(G.currentBet-p.bet,p.stack);
+    p.stack-=ca;p.bet+=ca;G.pot+=ca;
+    if(p.stack===0){p.status='allin';glog(`${p.name} calls $${ca} and is ALL IN!`,true);}
+    else glog(`${p.name} calls $${ca}.`);
+  } else if(type==='raise'){
+    const amt=parseInt(document.getElementById('g-raise-amt').value);
+    const minR=G.currentBet+G.bb;
+    if(!amt||amt<minR){toast(`Raise must be at least $${minR}`);return;}
+    if(amt>p.stack+p.bet){toast('Not enough chips — use All In.');return;}
+    const extra=amt-p.bet;p.stack-=extra;G.pot+=extra;p.bet=amt;
+    G.currentBet=amt;G.hasActed=new Set([p.id]); // reset: others must respond
+    if(p.stack===0){p.status='allin';glog(`${p.name} raises to $${amt} and is ALL IN!`,true);}
+    else glog(`${p.name} raises to $${amt}.`,true);
+  } else if(type==='allin'){
+    const tot=p.bet+p.stack;G.pot+=p.stack;p.bet=tot;p.stack=0;
+    if(tot>G.currentBet){G.currentBet=tot;G.hasActed=new Set([p.id]);}
+    p.status='allin';glog(`${p.name} goes ALL IN for $${tot}!`,true);
+  }
+
+  advance();
+}
+
+function advance(){
+  const active=G.players.filter(p=>p.status==='active');
+  if(active.length<=1){vcOpenWinner();return;}
+
+  // find next active player
+  let next=(G.turnIdx+1)%G.players.length,loops=0;
+  while(G.players[next].status!=='active'&&loops<G.players.length){next=(next+1)%G.players.length;loops++;}
+
+  // Check if betting round is complete: every active player has matched currentBet and has acted
+  const pendingCall=active.filter(p=>p.bet<G.currentBet);
+  const pendingAct=active.filter(p=>!G.hasActed.has(p.id));
+  if(pendingCall.length===0&&pendingAct.length===0){
+    vcNextStreet();return;
+  }
+
+  G.turnIdx=next;render();
+}
+
+function vcNextStreet(){
+  if(G.street>=3){vcOpenWinner();return;}
+  G.street++;G.currentBet=0;G.hasActed=new Set();
+  G.players.forEach(p=>p.bet=0);
+  // First active after dealer
+  G.turnIdx=nextActive(G.dealerIdx,1);
+  glog(`── ${STREETS[G.street]} ──`,true);
+  render();
+}
+
+/* ── WINNER MODAL ── */
+function vcOpenWinner(){
+  const pool=G.players.filter(p=>p.status==='active'||p.status==='allin');
+  document.getElementById('m-winner-list').innerHTML=pool.map(p=>`<div class="winner-opt" onclick="toggleW(this)"><input type="checkbox" value="${p.id}"/><div><div class="winner-opt-name">${he(p.name)}</div><div class="winner-opt-stack">Stack: $${p.stack.toLocaleString()}</div></div></div>`).join('');
+  document.getElementById('m-split-note').textContent='';
+  document.getElementById('m-winner').style.display='flex';
+}
+function toggleW(el){
+  el.classList.toggle('selected');
+  el.querySelector('input').checked=el.classList.contains('selected');
+  const n=document.querySelectorAll('#m-winner-list input:checked').length;
+  document.getElementById('m-split-note').textContent=n>1?`$${G.pot} pot splits ${n} ways ($${Math.floor(G.pot/n)} each)`:n===1?`Winner takes $${G.pot}`:'';
+}
+function vcAwardPot(){
+  const ids=Array.from(document.querySelectorAll('#m-winner-list input:checked')).map(cb=>parseInt(cb.value));
+  if(!ids.length){toast('Pick at least one winner!');return;}
+  const share=Math.floor(G.pot/ids.length),rem=G.pot-share*ids.length;
+  ids.forEach((id,i)=>{const p=G.players.find(x=>x.id===id);if(p){p.stack+=share+(i===0?rem:0);p.status='active';}});
+  const names=ids.map(id=>G.players.find(x=>x.id===id)?.name).join(' & ');
+  glog(`🏆 ${names} wins $${G.pot}!`,true);
+  closeM('m-winner');
+  showSummary();
+}
+
+/* ── ROUND SUMMARY ── */
+function showSummary(){
+  document.getElementById('m-sum-title').textContent=`Round ${G.round} Complete`;
+  const rows=G.players.map(p=>{const b=G.roundStartStacks.find(s=>s.id===p.id)?.stack??0;const d=p.stack-b;return`<div class="rs-row"><span class="rs-name">${he(p.name)}</span><span class="rs-val ${d>0?'pos':d<0?'neg':'zero'}">${d>0?'+':''}$${d}</span></div>`;}).join('');
+  document.getElementById('m-sum-body').innerHTML=rows;
+  document.getElementById('m-summary').style.display='flex';
+}
+function vcNewRound(){closeM('m-summary');G.round++;G.dealerIdx=(G.dealerIdx+1)%G.players.length;while(G.players[G.dealerIdx].stack<=0)G.dealerIdx=(G.dealerIdx+1)%G.players.length;vcBeginRound();}
+
+/* ── REBUY ── */
+function vcOpenRebuy(){
+  document.getElementById('m-rebuy-list').innerHTML=G.players.map(p=>`<div class="rebuy-row"><span class="rebuy-name">${he(p.name)}</span><span class="rebuy-stack">$${p.stack.toLocaleString()}</span><input class="rebuy-input" id="rb-${p.id}" type="number" min="0" placeholder="+chips"/></div>`).join('');
+  document.getElementById('m-rebuy').style.display='flex';
+}
+function vcApplyRebuy(){
+  G.players.forEach(p=>{const el=document.getElementById('rb-'+p.id);const amt=parseInt(el?.value)||0;if(amt>0){p.stack+=amt;if(p.status==='folded'&&p.stack>0)p.status='active';glog(`${p.name} rebuys +$${amt}.`,true);}});
+  closeM('m-rebuy');render();
+}
+
+/* ── END GAME ── */
+function vcConfirmEnd(){document.getElementById('m-confirm').style.display='flex';}
+function vcEndGame(){
+  closeM('m-confirm');
+  document.getElementById('vc-game').classList.remove('active');
+  document.getElementById('vc-setup').style.display='';
+  document.getElementById('vc-plist').innerHTML='';
+  G.log=[];document.getElementById('g-log').innerHTML='';
+  for(let i=0;i<6;i++)vcAddPlayerRow();
+}
+
+/* ── LOG ── */
+function glog(msg,hi=false){G.log.unshift({msg,hi});const el=document.getElementById('g-log');el.innerHTML=G.log.slice(0,30).map(e=>`<div class="vc-log-entry${e.hi?' hi':''}">${e.msg}</div>`).join('');}
+
+/* ── UTILS ── */
+function closeM(id){document.getElementById(id).style.display='none';}
+function he(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);}
+
+/* ── BOOT ── */
+loadFromURL();
+initCalc();
+for(let i=0;i<6;i++)vcAddPlayerRow();
+</script>
+</body>
+</html>
