@@ -1,0 +1,2100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ChipDeal — Virtual Poker Chips</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --felt:#0d3b2e;--felt-mid:#124a3a;--felt-light:#1a5c49;
+  --gold:#c9a84c;--gold-light:#e8c96a;
+  --cream:#f5efe0;--cream-dark:#e8dfc8;
+  --text-dark:#1a1a1a;--text-mid:#4a4a4a;
+  --error:#cc3333;--warn-bg:rgba(224,122,48,.15);--warn-border:rgba(224,122,48,.5);--warn-text:#f0a860;
+  --card-bg:#fff;--border:#d6cdb8;
+  --shadow-heavy:0 8px 40px rgba(0,0,0,.18);
+  --chip-red:#e03a3a;--chip-blue:#3a6bca;--chip-green:#2eab52;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--felt);color:var(--cream);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Ccircle cx='1' cy='1' r='0.5' fill='rgba(255,255,255,0.03)'/%3E%3Ccircle cx='3' cy='3' r='0.5' fill='rgba(255,255,255,0.03)'/%3E%3C/svg%3E");pointer-events:none;z-index:0}
+@keyframes fadeIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes popIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+
+/* ── HEADER ── */
+header{position:relative;z-index:10;background:rgba(5,25,18,.97);backdrop-filter:blur(12px);border-bottom:2px solid var(--gold);padding:0 20px;display:flex;align-items:center;justify-content:space-between;height:60px;flex-shrink:0}
+.logo{display:flex;align-items:baseline;gap:8px;text-decoration:none}
+.logo-main{font-family:'Bebas Neue',sans-serif;font-size:1.9rem;color:var(--gold);letter-spacing:2px;line-height:1}
+.logo-sub{font-family:'DM Mono',monospace;font-size:.6rem;color:var(--cream-dark);letter-spacing:3px;text-transform:uppercase;opacity:.6}
+.chip-pips{display:flex;gap:5px;align-items:center}
+.pip{width:12px;height:12px;border-radius:50%;border:2px solid rgba(255,255,255,.3)}
+.pip.r{background:var(--chip-red)}.pip.b{background:var(--chip-blue)}.pip.g{background:var(--chip-green)}
+nav{display:flex;gap:3px}
+nav a{color:var(--cream-dark);text-decoration:none;font-size:.8rem;font-weight:500;padding:6px 12px;border-radius:4px;transition:all .2s;opacity:.65;letter-spacing:.4px;cursor:pointer;border-bottom:2px solid transparent}
+nav a:hover{opacity:1;background:rgba(201,168,76,.1);color:var(--gold-light)}
+nav a.active{opacity:1;color:var(--gold-light);border-bottom-color:var(--gold);border-radius:4px 4px 0 0}
+.badge-new{font-size:.55rem;background:var(--chip-red);color:#fff;padding:1px 5px;border-radius:3px;font-weight:700;vertical-align:middle;margin-left:3px}
+.badge-primary{font-size:.55rem;background:var(--gold);color:var(--felt);padding:1px 5px;border-radius:3px;font-weight:700;vertical-align:middle;margin-left:3px}
+
+/* ── PAGES ── */
+.page{display:none;position:relative;z-index:1}
+.page.active{display:block}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:#0a2a1e;color:var(--gold);border:1.5px solid var(--gold);padding:10px 22px;border-radius:8px;font-size:.85rem;font-weight:600;z-index:9999;transition:transform .3s cubic-bezier(.34,1.56,.64,1);white-space:nowrap;pointer-events:none}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+/* ══════════════════════════
+   NO CHIPS PAGE — SETUP
+══════════════════════════ */
+#page-nochips{min-height:calc(100vh - 60px)}
+.vc-setup{max-width:640px;margin:0 auto;padding:32px 20px;display:flex;flex-direction:column;gap:20px}
+.vc-hero{text-align:center;padding-bottom:4px}
+.vc-hero-title{font-family:'Bebas Neue',sans-serif;font-size:3.2rem;color:var(--gold);letter-spacing:4px;line-height:1}
+.vc-hero-sub{font-size:.88rem;color:var(--cream-dark);opacity:.7;line-height:1.7;font-weight:300;margin-top:6px}
+.vc-card{background:rgba(255,255,255,.05);border:1px solid rgba(201,168,76,.22);border-radius:14px;padding:20px 22px}
+.vc-card-title{font-family:'Bebas Neue',sans-serif;font-size:1.15rem;letter-spacing:2px;color:var(--gold);margin-bottom:14px}
+.vc-field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.vc-field:last-child{margin-bottom:0}
+.vc-field label{font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:1.2px;color:rgba(245,239,224,.5)}
+.vc-input{background:rgba(255,255,255,.1);border:1.5px solid rgba(201,168,76,.25);border-radius:8px;color:var(--cream);font-family:'DM Mono',monospace;font-size:1rem;padding:9px 13px;outline:none;width:100%;transition:border-color .2s}
+.vc-input:focus{border-color:var(--gold)}
+.vc-input::placeholder{color:rgba(245,239,224,.28)}
+.vc-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.vc-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.vc-player-list{display:flex;flex-direction:column;gap:7px;margin-bottom:10px}
+.vc-player-entry{display:flex;gap:7px;align-items:center;animation:fadeIn .2s ease}
+.vc-player-entry input{flex:1;background:rgba(255,255,255,.08);border:1.5px solid rgba(201,168,76,.2);border-radius:8px;color:var(--cream);font-family:'DM Sans',sans-serif;font-size:.88rem;padding:8px 12px;outline:none;transition:border-color .2s}
+.vc-player-entry input:focus{border-color:var(--gold)}
+.vc-player-entry input::placeholder{color:rgba(245,239,224,.28)}
+.vc-player-entry .stack-inp{width:90px;flex:0 0 90px;font-family:'DM Mono',monospace;text-align:right}
+.auto-blinds-btn{padding:9px 14px;background:rgba(201,168,76,.15);border:1.5px solid rgba(201,168,76,.35);border-radius:8px;color:var(--gold-light);font-size:.78rem;font-weight:700;cursor:pointer;letter-spacing:.5px;transition:all .2s;white-space:nowrap}
+.auto-blinds-btn:hover{background:rgba(201,168,76,.28)}
+/* cashout modal */
+.cashout-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.cashout-row:last-child{border-bottom:none}
+.cashout-name{flex:1;font-weight:600;font-size:.9rem}
+.cashout-stack{font-family:'DM Mono',monospace;font-size:.78rem;color:rgba(245,239,224,.5);white-space:nowrap}
+.cashout-btns{display:flex;gap:6px}
+.cashout-partial-wrap{display:flex;align-items:center;gap:5px}
+.cashout-input{background:rgba(255,255,255,.1);border:1.5px solid rgba(201,168,76,.25);border-radius:6px;color:var(--cream);font-family:'DM Mono',monospace;font-size:.86rem;padding:5px 9px;outline:none;width:90px;text-align:center}
+.cashout-input:focus{border-color:var(--gold)}
+.co-full-btn{padding:5px 11px;background:rgba(200,50,50,.2);border:1px solid rgba(200,50,50,.38);color:#f09090;border-radius:6px;font-size:.75rem;font-weight:700;cursor:pointer;transition:all .18s;white-space:nowrap}
+.co-full-btn:hover{background:rgba(200,50,50,.35)}
+.co-part-btn{padding:5px 11px;background:rgba(201,168,76,.15);border:1px solid rgba(201,168,76,.3);color:var(--gold-light);border-radius:6px;font-size:.75rem;font-weight:700;cursor:pointer;transition:all .18s;white-space:nowrap}
+.co-part-btn:hover{background:rgba(201,168,76,.28)}
+/* mid-game add player modal */
+.add-player-form{display:flex;flex-direction:column;gap:10px;margin-bottom:4px}
+.add-player-form input{background:rgba(255,255,255,.1);border:1.5px solid rgba(201,168,76,.25);border-radius:8px;color:var(--cream);font-family:'DM Sans',sans-serif;font-size:.95rem;padding:10px 14px;outline:none;transition:border-color .2s}
+.add-player-form input:focus{border-color:var(--gold)}
+.add-player-form input::placeholder{color:rgba(245,239,224,.28)}
+.vc-rm-btn{width:30px;height:30px;border-radius:50%;background:rgba(200,50,50,.13);border:1px solid rgba(200,50,50,.28);color:#f09090;font-size:.95rem;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s}
+.vc-rm-btn:hover{background:rgba(200,50,50,.28);color:#fdd}
+.vc-add-player{padding:8px;background:transparent;border:1.5px dashed rgba(201,168,76,.3);border-radius:8px;color:var(--gold-light);font-size:.8rem;font-weight:600;cursor:pointer;transition:all .2s;width:100%}
+.vc-add-player:hover{background:rgba(201,168,76,.08);border-style:solid}
+.vc-start-btn{padding:15px;background:var(--gold);color:var(--felt);border:none;border-radius:10px;font-family:'Bebas Neue',sans-serif;font-size:1.5rem;letter-spacing:3px;cursor:pointer;transition:all .2s;width:100%}
+.vc-start-btn:hover{background:var(--gold-light);transform:translateY(-2px);box-shadow:0 6px 24px rgba(201,168,76,.3)}
+.vc-tip{font-size:.73rem;color:rgba(245,239,224,.38);line-height:1.5;text-align:center}
+
+/* ══════════════════════════
+   GAME SCREEN
+══════════════════════════ */
+.vc-game{display:none;flex-direction:column;height:calc(100vh - 60px);overflow:hidden}
+.vc-game.active{display:flex}
+
+/* TOP BAR */
+.vc-topbar{display:flex;align-items:center;justify-content:space-between;padding:8px 16px;background:rgba(0,0,0,.5);border-bottom:1px solid rgba(201,168,76,.2);flex-shrink:0;gap:10px;flex-wrap:wrap}
+.vc-pot-block{display:flex;flex-direction:column;align-items:flex-start}
+.vc-pot-label{font-size:.58rem;text-transform:uppercase;letter-spacing:2px;color:rgba(245,239,224,.4);font-weight:600}
+.vc-pot-val{font-family:'Bebas Neue',sans-serif;font-size:2rem;color:var(--gold);letter-spacing:2px;line-height:1}
+.vc-pot-breakdown{font-size:.65rem;color:rgba(245,239,224,.45);font-family:'DM Mono',monospace;margin-top:1px}
+.vc-info-block{text-align:center;flex:1}
+.vc-blinds-info{font-family:'DM Mono',monospace;font-size:.72rem;color:rgba(245,239,224,.48)}
+.vc-street-info{font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:2px;color:rgba(245,239,224,.75);margin-top:1px}
+.vc-topbar-btns{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.vc-tb-btn{padding:5px 11px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);border-radius:6px;color:var(--cream-dark);font-size:.72rem;font-weight:600;cursor:pointer;letter-spacing:.3px;transition:all .18s}
+.vc-tb-btn:hover{background:rgba(255,255,255,.15)}
+.vc-tb-btn.primary{background:rgba(201,168,76,.18);border-color:rgba(201,168,76,.38);color:var(--gold-light)}
+.vc-tb-btn.primary:hover{background:rgba(201,168,76,.3)}
+.vc-tb-btn.danger{border-color:rgba(200,50,50,.33);color:#f09090}
+.vc-tb-btn.danger:hover{background:rgba(200,50,50,.18)}
+
+/* PLAYERS GRID */
+.vc-players-grid{flex:1;overflow-y:auto;padding:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:9px;align-content:start}
+.vc-player-card{background:rgba(255,255,255,.055);border:1.5px solid rgba(201,168,76,.13);border-radius:12px;padding:13px 15px;transition:all .2s;position:relative;animation:popIn .2s ease}
+.vc-player-card.active-turn{border-color:var(--gold);background:rgba(201,168,76,.1);box-shadow:0 0 16px rgba(201,168,76,.2)}
+.vc-player-card.folded{opacity:.38;border-color:rgba(255,255,255,.07)}
+.vc-player-card.all-in{border-color:#e07030;background:rgba(224,112,48,.07)}
+.vc-player-card.eliminated{opacity:.25;border-color:rgba(255,50,50,.15)}
+.vc-player-card.dealer::before{content:'D';position:absolute;top:-8px;right:10px;background:var(--gold);color:var(--felt);font-family:'Bebas Neue',sans-serif;font-size:.75rem;padding:1px 7px;border-radius:3px;letter-spacing:1px}
+.vc-blind-badge{position:absolute;top:-8px;left:10px;font-family:'Bebas Neue',sans-serif;font-size:.65rem;padding:1px 6px;border-radius:3px;letter-spacing:.5px}
+.vc-blind-badge.sb{background:#3a6bca;color:#fff}
+.vc-blind-badge.bb{background:#2eab52;color:#fff}
+.vc-player-name{font-weight:600;font-size:.9rem;margin-bottom:1px;color:var(--cream);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vc-player-buyin{font-size:.65rem;color:rgba(245,239,224,.38);font-family:'DM Mono',monospace;margin-bottom:4px}
+.vc-player-stack{font-family:'Bebas Neue',sans-serif;font-size:1.75rem;color:var(--gold-light);letter-spacing:1px;line-height:1;margin-bottom:5px}
+.vc-player-stack.low{color:#e07030}
+.vc-player-stack.zero{color:#f09090}
+.vc-bet-row{display:flex;align-items:center;gap:5px;margin-bottom:5px}
+.vc-bet-label{font-size:.6rem;text-transform:uppercase;letter-spacing:1.2px;color:rgba(245,239,224,.35);font-weight:600}
+.vc-player-bet{font-family:'DM Mono',monospace;font-size:.82rem;color:var(--cream-dark)}
+.vc-status-badge{display:inline-block;font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;padding:2px 7px;border-radius:3px}
+.vc-status-badge.acting{background:rgba(46,171,82,.22);color:#7de0a0}
+.vc-status-badge.waiting{background:rgba(255,255,255,.08);color:rgba(245,239,224,.4)}
+.vc-status-badge.folded{background:rgba(200,50,50,.17);color:#f09090}
+.vc-status-badge.allin{background:rgba(224,112,48,.22);color:#f0a860}
+
+/* LOG */
+.vc-log-wrap{background:rgba(0,0,0,.32);border-top:1px solid rgba(255,255,255,.05);flex-shrink:0}
+.vc-log-bar{display:flex;align-items:center;justify-content:space-between;padding:3px 10px 2px 14px}
+.vc-log-bar-label{font-size:.6rem;text-transform:uppercase;letter-spacing:1.5px;color:rgba(245,239,224,.28);font-weight:600}
+.vc-log-expand{background:none;border:1px solid rgba(255,255,255,.13);border-radius:4px;color:rgba(245,239,224,.42);font-size:.62rem;font-weight:700;cursor:pointer;padding:2px 9px;letter-spacing:.5px;transition:all .15s}
+.vc-log-expand:hover{background:rgba(255,255,255,.1);color:var(--cream)}
+.vc-log{overflow-y:auto;padding:2px 14px 5px;max-height:34px;transition:max-height .28s ease}
+.vc-log.expanded{max-height:270px}
+.vc-log-entry{font-size:.68rem;color:rgba(245,239,224,.42);line-height:1.5;padding:1px 0}
+.vc-log-entry.hi{color:var(--gold-light)}
+
+/* ══ ACTION BAR ══
+   Two tight rows. Everything within one hand's reach.
+   Row A: Fold | Check/Call | All In  (equal thirds, tall)
+   Row B: [quick presets] [$ input + Bet/Raise button]
+*/
+.vc-action-bar{
+  background:rgba(0,0,0,.68);
+  border-top:2px solid rgba(201,168,76,.28);
+  padding:8px 10px 10px;
+  flex-shrink:0;
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+}
+
+/* acting line */
+.vc-action-header{
+  display:flex;align-items:center;gap:8px;padding:0 2px;
+}
+.vc-action-label{
+  font-size:.58rem;text-transform:uppercase;letter-spacing:2px;
+  color:rgba(245,239,224,.3);font-weight:600;flex-shrink:0;
+}
+.vc-turn-name{
+  color:var(--gold-light);font-weight:700;font-size:1rem;letter-spacing:.3px;
+}
+.vc-action-hint{
+  font-family:'DM Mono',monospace;font-size:.65rem;
+  color:rgba(245,239,224,.28);margin-left:auto;white-space:nowrap;
+}
+
+/* Row A — three equal big buttons */
+.vc-action-row1{
+  display:grid;
+  grid-template-columns:1fr 1fr 1fr;
+  gap:6px;
+}
+.vc-btn{
+  border:none;border-radius:10px;
+  font-family:'Bebas Neue',sans-serif;
+  font-size:1.45rem;letter-spacing:2px;
+  cursor:pointer;transition:background .12s, transform .1s;
+  padding:16px 6px;
+  line-height:1;
+  display:flex;align-items:center;justify-content:center;
+  width:100%;
+}
+.vc-btn:active{transform:scale(.96)}
+.vc-btn:disabled{opacity:.22;cursor:not-allowed;transform:none}
+.vc-btn.fold{background:rgba(200,50,50,.25);color:#f5a0a0;border:2px solid rgba(200,50,50,.5)}
+.vc-btn.fold:hover{background:rgba(200,50,50,.42)}
+.vc-btn.check{background:rgba(255,255,255,.12);color:var(--cream);border:2px solid rgba(255,255,255,.24)}
+.vc-btn.check:hover{background:rgba(255,255,255,.22)}
+.vc-btn.call{background:rgba(58,107,202,.35);color:#b0ccff;border:2px solid rgba(58,107,202,.6)}
+.vc-btn.call:hover{background:rgba(58,107,202,.52)}
+.vc-btn.allin{background:rgba(224,112,48,.32);color:#ffc070;border:2px solid rgba(224,112,48,.6)}
+.vc-btn.allin:hover{background:rgba(224,112,48,.5)}
+
+/* Row B — presets left, input+raise right, all same height */
+.vc-action-row2{
+  display:flex;
+  gap:6px;
+  align-items:stretch;
+  height:50px;
+}
+
+/* Quick preset chips — equal width, fill height */
+.quick-bets{
+  display:flex;gap:5px;flex-shrink:0;
+}
+.qb-btn{
+  height:100%;
+  padding:0 13px;
+  background:rgba(201,168,76,.12);
+  border:1.5px solid rgba(201,168,76,.3);
+  border-radius:8px;
+  color:var(--gold-light);
+  font-size:.78rem;font-weight:700;
+  cursor:pointer;transition:background .12s;
+  white-space:nowrap;
+  display:flex;align-items:center;justify-content:center;
+}
+.qb-btn:hover{background:rgba(201,168,76,.26)}
+.qb-btn:active{background:rgba(201,168,76,.44);transform:scale(.95)}
+
+/* Raise input + button — single fused pill */
+.vc-raise-wrap{
+  display:flex;
+  flex:1;
+  min-width:0;
+  border:2px solid rgba(46,171,82,.45);
+  border-radius:10px;
+  overflow:hidden;
+  height:100%;
+}
+.vc-raise-input{
+  flex:1;
+  background:rgba(255,255,255,.1);
+  border:none;
+  color:var(--cream);
+  font-family:'DM Mono',monospace;
+  font-size:1.1rem;
+  font-weight:600;
+  padding:0 14px;
+  outline:none;
+  min-width:0;
+  /* remove browser spinner arrows */
+  -moz-appearance:textfield;
+}
+.vc-raise-input::-webkit-outer-spin-button,
+.vc-raise-input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.vc-raise-input:focus{background:rgba(255,255,255,.16)}
+.vc-raise-input::placeholder{color:rgba(245,239,224,.22);font-size:.82rem;font-weight:400}
+.vc-raise-commit{
+  background:rgba(46,171,82,.32);
+  border:none;
+  border-left:2px solid rgba(46,171,82,.45);
+  color:#7de0a0;
+  font-family:'Bebas Neue',sans-serif;
+  font-size:1.2rem;letter-spacing:2px;
+  padding:0 20px;
+  cursor:pointer;
+  transition:background .12s;
+  flex-shrink:0;
+  white-space:nowrap;
+  display:flex;align-items:center;
+}
+.vc-raise-commit:hover{background:rgba(46,171,82,.52)}
+.vc-raise-commit:active{background:rgba(46,171,82,.7)}
+
+/* ══ MODALS ══ */
+.vc-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:500;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.vc-modal{background:#0d3528;border:2px solid var(--gold);border-radius:16px;padding:24px 26px;max-width:460px;width:94%;box-shadow:0 20px 60px rgba(0,0,0,.6);max-height:88vh;overflow-y:auto;animation:popIn .22s ease}
+.vc-modal-title{font-family:'Bebas Neue',sans-serif;font-size:1.7rem;color:var(--gold);letter-spacing:3px;margin-bottom:12px}
+.vc-modal-note{font-size:.76rem;color:rgba(245,239,224,.48);margin-bottom:12px;line-height:1.5}
+.vc-modal-btns{display:flex;gap:9px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px}
+.vm-btn{padding:9px 20px;border-radius:8px;font-family:'Bebas Neue',sans-serif;font-size:.95rem;letter-spacing:1.5px;cursor:pointer;border:none;transition:all .2s}
+.vm-btn.primary{background:var(--gold);color:var(--felt)}
+.vm-btn.primary:hover{background:var(--gold-light)}
+.vm-btn.secondary{background:rgba(255,255,255,.09);color:var(--cream);border:1px solid rgba(255,255,255,.18)}
+.vm-btn.secondary:hover{background:rgba(255,255,255,.16)}
+.vm-btn.danger{background:rgba(200,50,50,.22);color:#f09090;border:1px solid rgba(200,50,50,.38)}
+.vm-btn.danger:hover{background:rgba(200,50,50,.38)}
+
+/* Side pots display */
+.side-pots-section{margin-bottom:16px}
+.side-pots-title{font-family:'Bebas Neue',sans-serif;font-size:.9rem;letter-spacing:2px;color:var(--gold);opacity:.8;margin-bottom:8px}
+.side-pot-row{display:flex;align-items:center;justify-content:space-between;padding:7px 12px;background:rgba(255,255,255,.06);border-radius:7px;margin-bottom:5px;font-size:.82rem}
+.sp-label{color:rgba(245,239,224,.6);font-weight:500}
+.sp-amount{font-family:'Bebas Neue',sans-serif;font-size:1.1rem;color:var(--gold);letter-spacing:1px}
+.sp-eligible{font-size:.68rem;color:rgba(245,239,224,.4);font-family:'DM Mono',monospace}
+
+/* Winner list */
+.winner-list{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.winner-opt{display:flex;align-items:center;gap:10px;padding:9px 13px;border-radius:8px;background:rgba(255,255,255,.06);cursor:pointer;transition:all .2s;border:1.5px solid transparent;user-select:none}
+.winner-opt:hover{background:rgba(255,255,255,.1);border-color:rgba(201,168,76,.22)}
+.winner-opt.selected{background:rgba(201,168,76,.13);border-color:var(--gold)}
+.winner-opt input[type=checkbox]{accent-color:var(--gold);width:15px;height:15px;cursor:pointer;flex-shrink:0}
+.winner-opt-name{font-weight:600;font-size:.88rem}
+.winner-opt-stack{font-size:.72rem;color:rgba(245,239,224,.48);font-family:'DM Mono',monospace}
+.split-note{font-size:.76rem;color:var(--gold-light);min-height:18px;margin-top:6px}
+
+/* Checkmark split system */
+.checkmark-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.checkmark-row:last-child{border-bottom:none}
+.cm-name{flex:1;font-weight:500;font-size:.88rem}
+.cm-marks-ctrl{display:flex;align-items:center;gap:6px}
+.cm-minus,.cm-plus{width:26px;height:26px;border-radius:50%;background:rgba(201,168,76,.15);border:1px solid rgba(201,168,76,.3);color:var(--gold);font-size:1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .18s;font-weight:600;line-height:1}
+.cm-minus:hover,.cm-plus:hover{background:rgba(201,168,76,.28)}
+.cm-count{font-family:'Bebas Neue',sans-serif;font-size:1.2rem;color:var(--gold-light);letter-spacing:1px;min-width:20px;text-align:center}
+.cm-pct{font-family:'DM Mono',monospace;font-size:.75rem;color:rgba(245,239,224,.45);min-width:36px;text-align:right}
+
+/* Rebuy */
+.rebuy-row{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.rebuy-row:last-child{border-bottom:none}
+.rebuy-name{flex:1;font-weight:500;font-size:.86rem}
+.rebuy-stack{font-family:'DM Mono',monospace;font-size:.76rem;color:rgba(245,239,224,.5);white-space:nowrap}
+.rebuy-input{background:rgba(255,255,255,.09);border:1.5px solid rgba(201,168,76,.23);border-radius:6px;color:var(--cream);font-family:'DM Mono',monospace;font-size:.86rem;padding:5px 9px;outline:none;width:84px;text-align:center}
+.rebuy-input:focus{border-color:var(--gold)}
+
+/* Round summary */
+.rs-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:.86rem}
+.rs-row:last-child{border-bottom:none}
+.rs-name{font-weight:500}
+.rs-val{font-family:'DM Mono',monospace;font-weight:600}
+.rs-val.pos{color:#7de0a0}.rs-val.neg{color:#f09090}.rs-val.zero{color:rgba(245,239,224,.38)}
+
+/* Settlement */
+.settle-section-title{font-size:.62rem;text-transform:uppercase;letter-spacing:1.8px;color:rgba(245,239,224,.38);font-weight:700;margin:14px 0 8px}
+/* Player card grid in settle */
+.settle-player-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-bottom:4px}
+.settle-player-card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:11px 13px}
+.settle-player-card.winner{border-color:rgba(125,224,160,.28);background:rgba(125,224,160,.06)}
+.settle-player-card.loser{border-color:rgba(240,144,144,.22);background:rgba(240,144,144,.05)}
+.settle-pname{font-weight:600;font-size:.88rem;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.settle-stat{display:flex;justify-content:space-between;align-items:center;font-size:.75rem;padding:2px 0}
+.settle-stat-lbl{color:rgba(245,239,224,.42)}
+.settle-stat-val{font-family:'DM Mono',monospace;font-weight:600;color:var(--cream-dark)}
+.settle-net{font-family:'Bebas Neue',sans-serif;font-size:1.2rem;letter-spacing:1px;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.08)}
+.settle-net.pos{color:#7de0a0}
+.settle-net.neg{color:#f09090}
+.settle-net.zero{color:rgba(245,239,224,.35)}
+/* Transfer rows */
+.settlement-row{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:8px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);margin-bottom:6px;font-size:.85rem}
+.settle-from{font-weight:600;flex:1;color:#f09090}
+.settle-arrow{color:rgba(245,239,224,.3);font-size:.8rem;flex-shrink:0}
+.settle-to{font-weight:600;flex:1;color:#7de0a0}
+.settle-amt{font-family:'Bebas Neue',sans-serif;font-size:1.15rem;letter-spacing:1px;color:var(--gold-light);flex-shrink:0}
+/* Bank toggle */
+.bank-toggle-row{display:flex;align-items:center;gap:10px;padding:10px 12px;background:rgba(201,168,76,.08);border:1px solid rgba(201,168,76,.2);border-radius:8px;margin-bottom:12px;cursor:pointer}
+.bank-toggle-label{font-size:.82rem;font-weight:600;flex:1;color:var(--cream-dark)}
+.bank-toggle-sub{font-size:.7rem;color:rgba(245,239,224,.42)}
+.bank-amount-row{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.bank-input{background:rgba(255,255,255,.1);border:1.5px solid rgba(201,168,76,.3);border-radius:8px;color:var(--cream);font-family:'DM Mono',monospace;font-size:1rem;padding:8px 12px;outline:none;width:140px}
+.bank-input:focus{border-color:var(--gold)}
+.bank-payouts{display:flex;flex-direction:column;gap:5px;margin-bottom:4px}
+.bank-payout-row{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:rgba(201,168,76,.08);border:1px solid rgba(201,168,76,.15);border-radius:7px;font-size:.85rem}
+.bank-payout-name{font-weight:600}
+.bank-payout-amt{font-family:'Bebas Neue',sans-serif;font-size:1.1rem;color:var(--gold-light);letter-spacing:1px}
+/* toggle switch reused */
+.sw{width:36px;height:20px;background:rgba(255,255,255,.15);border-radius:10px;position:relative;flex-shrink:0;transition:background .2s;cursor:pointer;border:none}
+.sw.on{background:var(--gold)}
+.sw::after{content:'';position:absolute;width:14px;height:14px;background:white;border-radius:50%;top:3px;left:3px;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.sw.on::after{transform:translateX(16px)}
+
+/* ══ CALCULATOR PAGE ══ */
+.layout{display:grid;grid-template-columns:1fr 240px;min-height:calc(100vh - 60px);max-width:1200px;margin:0 auto;padding:24px;align-items:start}
+.calc-wrapper{display:flex;flex-direction:column;gap:18px;padding-right:24px}
+.page-title{font-family:'Bebas Neue',sans-serif;font-size:2.4rem;color:var(--gold);letter-spacing:3px;line-height:1}
+.page-subtitle{font-size:.85rem;color:var(--cream-dark);opacity:.72;margin-top:3px;font-weight:300}
+.card{background:var(--card-bg);color:var(--text-dark);border-radius:12px;padding:22px;box-shadow:var(--shadow-heavy);border:1px solid rgba(201,168,76,.14)}
+.card-header{display:flex;align-items:center;gap:10px;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+.step-badge{width:26px;height:26px;background:var(--felt);color:var(--gold);border-radius:50%;font-family:'Bebas Neue',sans-serif;font-size:.95rem;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.card-title{font-family:'Bebas Neue',sans-serif;font-size:1.25rem;letter-spacing:2px;color:var(--felt)}
+.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field-grid.three{grid-template-columns:1fr 1fr 1fr}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:1.2px;color:var(--text-mid)}
+.counter-row{display:flex;align-items:center;border:1.5px solid var(--border);border-radius:8px;overflow:hidden;height:42px}
+.counter-row button{width:38px;height:100%;background:var(--felt);color:var(--gold);border:none;font-size:1.2rem;cursor:pointer;transition:background .15s;flex-shrink:0;font-weight:600}
+.counter-row button:hover{background:var(--felt-mid)}
+.counter-row input{flex:1;border:none;text-align:center;font-family:'DM Mono',monospace;font-size:1rem;font-weight:500;color:var(--text-dark);background:white;outline:none;min-width:0}
+.input-prefix-wrap{display:flex;align-items:center;border:1.5px solid var(--border);border-radius:8px;overflow:hidden;height:42px}
+.input-prefix{background:var(--felt);color:var(--gold);padding:0 11px;font-family:'Bebas Neue',sans-serif;font-size:1.05rem;height:100%;display:flex;align-items:center;flex-shrink:0}
+.input-prefix-wrap input{flex:1;border:none;padding:0 11px;font-family:'DM Mono',monospace;font-size:1rem;font-weight:500;color:var(--text-dark);outline:none;background:white;min-width:0}
+.blinds-row{display:flex;align-items:center;gap:7px}
+.blinds-row .input-prefix-wrap{flex:1}
+.slash{color:var(--text-mid);font-weight:600;font-size:1rem;flex-shrink:0}
+.auto-btn{padding:7px 13px;background:var(--felt);color:var(--gold);border:none;border-radius:8px;font-size:.73rem;font-weight:600;cursor:pointer;letter-spacing:1px;transition:all .2s;white-space:nowrap;height:42px}
+.auto-btn:hover{background:var(--felt-mid)}.auto-btn.active{background:var(--gold);color:var(--felt)}
+.chip-row{display:grid;grid-template-columns:34px 1fr 105px 95px 34px;gap:9px;align-items:center;padding:9px 0;border-bottom:1px solid #f0ebe0;animation:fadeIn .25s ease}
+.chip-swatch{width:30px;height:30px;border-radius:50%;border:3px solid rgba(0,0,0,.2);box-shadow:0 2px 6px rgba(0,0,0,.2),inset 0 1px 2px rgba(255,255,255,.3);cursor:pointer;position:relative;overflow:hidden;flex-shrink:0}
+.chip-swatch::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.3) 0%,transparent 60%);border-radius:50%}
+.chip-color-select{font-size:.8rem;color:var(--text-mid);font-weight:500;padding:5px 7px;border:1.5px solid var(--border);border-radius:6px;background:white;cursor:pointer;width:100%}
+.chip-input{padding:5px 9px;border:1.5px solid var(--border);border-radius:6px;font-family:'DM Mono',monospace;font-size:.85rem;width:100%;text-align:center}
+.chip-input:focus{outline:2px solid var(--gold);border-color:transparent}
+.remove-chip{width:26px;height:26px;border-radius:50%;border:1.5px solid #ddd;background:white;color:#aaa;font-size:.95rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0}
+.remove-chip:hover{background:#fee;border-color:#f99;color:var(--error)}
+.chip-header-row{display:grid;grid-template-columns:34px 1fr 105px 95px 34px;gap:9px;padding:0 0 7px}
+.chip-col-label{font-size:.66rem;font-weight:600;text-transform:uppercase;letter-spacing:1.2px;color:var(--text-mid);text-align:center}
+.chip-col-label:nth-child(2){text-align:left}
+.add-chip-btn{margin-top:12px;padding:9px 18px;background:transparent;color:var(--felt);border:2px dashed var(--felt-light);border-radius:8px;font-size:.8rem;font-weight:600;cursor:pointer;transition:all .2s;width:100%}
+.add-chip-btn:hover{background:var(--felt);color:var(--gold);border-style:solid;border-color:var(--gold)}
+.result-card{background:var(--felt);color:var(--cream);border-radius:12px;border:2px solid var(--gold);overflow:hidden;box-shadow:var(--shadow-heavy)}
+.result-header{padding:16px 22px;background:rgba(0,0,0,.3);border-bottom:1px solid rgba(201,168,76,.3);display:flex;align-items:center;justify-content:space-between}
+.result-title{font-family:'Bebas Neue',sans-serif;font-size:1.4rem;color:var(--gold);letter-spacing:3px}
+.share-btn{padding:7px 16px;background:var(--gold);color:var(--felt);border:none;border-radius:6px;font-size:.76rem;font-weight:700;cursor:pointer;letter-spacing:1px;text-transform:uppercase;transition:all .2s}
+.share-btn:hover{background:var(--gold-light)}
+.result-body{padding:22px}
+.result-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
+.summary-stat{background:rgba(255,255,255,.07);border-radius:8px;padding:11px;text-align:center}
+.summary-stat .stat-val{font-family:'Bebas Neue',sans-serif;font-size:1.5rem;color:var(--gold);letter-spacing:1px;line-height:1}
+.summary-stat .stat-lbl{font-size:.62rem;text-transform:uppercase;letter-spacing:1.5px;color:rgba(245,239,224,.55);margin-top:3px;font-weight:500}
+.distribution-table{width:100%;border-collapse:separate;border-spacing:0 4px}
+.distribution-table th{font-size:.65rem;text-transform:uppercase;letter-spacing:1.5px;color:rgba(245,239,224,.48);font-weight:600;padding:5px 11px;text-align:center}
+.distribution-table th:first-child{text-align:left}
+.distribution-table td{padding:9px 11px;background:rgba(255,255,255,.06);text-align:center;font-family:'DM Mono',monospace;font-size:.88rem;font-weight:500}
+.distribution-table td:first-child{border-radius:8px 0 0 8px;text-align:left;font-family:'DM Sans',sans-serif;font-weight:600;display:flex;align-items:center;gap:9px}
+.distribution-table td:last-child{border-radius:0 8px 8px 0}
+.distribution-table tr:hover td{background:rgba(255,255,255,.1)}
+.chip-dot{width:20px;height:20px;border-radius:50%;border:2px solid rgba(255,255,255,.28);box-shadow:0 1px 4px rgba(0,0,0,.3);flex-shrink:0}
+.bank-section{margin-top:18px;padding-top:14px;border-top:1px solid rgba(201,168,76,.2)}
+.bank-title{font-family:'Bebas Neue',sans-serif;font-size:.95rem;letter-spacing:2px;color:var(--gold);margin-bottom:10px;opacity:.78}
+.bank-table{width:100%;border-collapse:separate;border-spacing:0 3px}
+.bank-table td{padding:6px 11px;font-size:.8rem;font-family:'DM Mono',monospace;background:rgba(0,0,0,.15);text-align:center;color:rgba(245,239,224,.72)}
+.bank-table td:first-child{border-radius:6px 0 0 6px;text-align:left;font-family:'DM Sans',sans-serif;display:flex;align-items:center;gap:7px;font-size:.78rem}
+.bank-table td:last-child{border-radius:0 6px 6px 0}
+.bank-dot{width:14px;height:14px;border-radius:50%;flex-shrink:0;border:2px solid rgba(255,255,255,.22)}
+.warning-box{background:var(--warn-bg);border:1px solid var(--warn-border);border-radius:8px;padding:11px 14px;margin-top:14px;font-size:.8rem;color:var(--warn-text);line-height:1.5;display:flex;gap:9px;align-items:flex-start}
+.empty-state{text-align:center;padding:36px 18px;opacity:.45;font-size:.86rem;color:var(--cream-dark)}
+.empty-state .big{font-size:2.8rem;margin-bottom:10px}
+.toggle-row{display:flex;align-items:center;gap:9px;font-size:.8rem;color:var(--text-mid);font-weight:500;margin-bottom:14px}
+.toggle{width:38px;height:21px;background:#ddd;border-radius:11px;cursor:pointer;position:relative;transition:background .2s;flex-shrink:0;border:none}
+.toggle.on{background:var(--felt)}
+.toggle::after{content:'';position:absolute;width:15px;height:15px;background:white;border-radius:50%;top:3px;left:3px;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.toggle.on::after{transform:translateX(17px)}
+
+/* SIDEBAR */
+.sidebar{position:sticky;top:24px;display:flex;flex-direction:column;gap:14px}
+.ad-block{background:rgba(5,25,18,.7);border:1px solid rgba(201,168,76,.22);border-radius:12px;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.ad-block:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(0,0,0,.28)}
+.ad-label{font-size:.58rem;text-transform:uppercase;letter-spacing:2px;color:rgba(245,239,224,.28);padding:5px 11px 3px;background:rgba(0,0,0,.2);font-weight:600}
+.ad-slot{padding:14px;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;text-align:center;cursor:pointer;text-decoration:none}
+.ad-slot .ad-icon{font-size:2.2rem}
+.ad-slot .ad-name{font-family:'Bebas Neue',sans-serif;font-size:1.05rem;letter-spacing:2px;color:var(--gold)}
+.ad-slot .ad-tagline{font-size:.7rem;color:rgba(245,239,224,.55);line-height:1.4;max-width:150px}
+.ad-slot .ad-cta{margin-top:5px;padding:5px 14px;background:var(--gold);color:var(--felt);border-radius:4px;font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:1px}
+.advertise-box{border:2px dashed rgba(201,168,76,.28);border-radius:12px;padding:18px 14px;text-align:center;cursor:pointer;transition:all .2s}
+.advertise-box:hover{border-color:var(--gold);background:rgba(201,168,76,.05)}
+.advertise-box .av-icon{font-size:1.6rem;margin-bottom:7px}
+.advertise-box .av-title{font-family:'Bebas Neue',sans-serif;font-size:.95rem;letter-spacing:2px;color:var(--gold);margin-bottom:5px}
+.advertise-box .av-text{font-size:.7rem;color:rgba(245,239,224,.45);line-height:1.5;margin-bottom:10px}
+.advertise-box .av-cta{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--gold);border:1px solid var(--gold);padding:5px 13px;border-radius:4px;display:inline-block}
+
+.runout-pick{
+  flex:1;padding:10px 6px;
+  background:rgba(255,255,255,.08);
+  border:1.5px solid rgba(201,168,76,.25);
+  border-radius:8px;color:var(--cream-dark);
+  font-family:'Bebas Neue',sans-serif;font-size:1.1rem;letter-spacing:1.5px;
+  cursor:pointer;transition:all .15s;
+}
+.runout-pick:hover{background:rgba(201,168,76,.18);border-color:var(--gold)}
+.runout-pick.active{background:rgba(201,168,76,.28);border-color:var(--gold);color:var(--gold-light)}
+.pot-award-block{
+  background:rgba(255,255,255,.05);border:1px solid rgba(201,168,76,.18);
+  border-radius:10px;padding:14px;margin-bottom:12px;
+}
+.pot-award-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:10px;
+}
+.pot-award-label{
+  font-family:'Bebas Neue',sans-serif;font-size:1.1rem;letter-spacing:2px;color:var(--gold);
+}
+.pot-award-amount{
+  font-family:'Bebas Neue',sans-serif;font-size:1.4rem;color:var(--gold-light);letter-spacing:1px;
+}
+.pot-award-eligible{font-size:.7rem;color:rgba(245,239,224,.4);margin-bottom:8px;font-family:'DM Mono',monospace;}
+.pot-winner-row{
+  display:flex;align-items:center;gap:8px;padding:7px 10px;
+  border-radius:7px;cursor:pointer;transition:all .15s;
+  border:1.5px solid transparent;margin-bottom:4px;
+  background:rgba(255,255,255,.05);user-select:none;
+}
+.pot-winner-row:hover{background:rgba(255,255,255,.1);border-color:rgba(201,168,76,.2)}
+.pot-winner-row.selected{background:rgba(201,168,76,.15);border-color:var(--gold)}
+.pot-winner-row input[type=checkbox]{accent-color:var(--gold);width:15px;height:15px;cursor:pointer;flex-shrink:0}
+.pot-winner-name{font-weight:600;font-size:.88rem;flex:1}
+.pot-winner-stack{font-family:'DM Mono',monospace;font-size:.72rem;color:rgba(245,239,224,.45)}
+.runout-block{
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);
+  border-radius:8px;padding:10px 12px;margin-bottom:8px;
+}
+.runout-block-title{
+  font-size:.65rem;text-transform:uppercase;letter-spacing:1.5px;
+  color:rgba(245,239,224,.45);font-weight:600;margin-bottom:8px;
+}
+@media(max-width:780px){
+  .layout{grid-template-columns:1fr;padding:14px}
+  .calc-wrapper{padding-right:0}
+  .sidebar{position:static;flex-direction:row;flex-wrap:wrap}
+  .ad-block,.advertise-box{flex:1 1 calc(50% - 7px)}
+  .field-grid,.field-grid.three{grid-template-columns:1fr}
+  .vc-players-grid{grid-template-columns:repeat(auto-fill,minmax(148px,1fr))}
+  .quick-bets{display:none}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <a class="logo" href="#">
+    <div class="chip-pips"><span class="pip r"></span><span class="pip b"></span><span class="pip g"></span></div>
+    <span class="logo-main">ChipDeal</span>
+    <span class="logo-sub">Poker</span>
+  </a>
+  <nav>
+    <a onclick="showPage('nochips')" id="nav-nochips" class="active">No Chips <span class="badge-primary">PLAY</span></a>
+    <a onclick="showPage('calc')" id="nav-calc">Calculator</a>
+    <a href="#">Chip Guide</a>
+    <a href="#">Advertise</a>
+  </nav>
+</header>
+
+<!-- ══ NO CHIPS PAGE ══ -->
+<div class="page active" id="page-nochips">
+
+  <div id="vc-setup" class="vc-setup">
+    <div class="vc-hero">
+      <div class="vc-hero-title">No Chips?</div>
+      <div class="vc-hero-sub">Play poker with real cards — track every player's stack digitally. One person hosts this screen, everyone else plays normally.</div>
+    </div>
+
+    <div class="vc-card">
+      <div class="vc-card-title">Game Settings</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+        <div class="vc-field">
+          <label>Default Buy-In ($)</label>
+          <input class="vc-input" type="number" id="vc-stack" value="1000" min="1" step="100" oninput="syncDefaultStack()"/>
+        </div>
+        <div class="vc-field" style="align-self:end">
+          <label style="opacity:0;display:block">.</label>
+          <div style="font-size:.72rem;color:rgba(245,239,224,.45);line-height:1.5;padding:10px 0 2px">Individual buy-ins editable per player below</div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+        <div class="vc-field"><label>Small Blind</label><input class="vc-input" type="number" id="vc-sb" value="5" min="0.01" step="0.01" oninput="clearAutoBlind()"/></div>
+        <div class="vc-field"><label>Big Blind</label><input class="vc-input" type="number" id="vc-bb" value="10" min="0.01" step="0.01" oninput="clearAutoBlind()"/></div>
+      </div>
+      <button class="auto-blinds-btn" id="auto-blind-btn" onclick="applyAutoBlinds()" title="Set blinds based on default buy-in" style="width:100%">⚡ Auto-set blinds based on buy-in</button>
+      <div id="auto-blind-note" style="font-size:.7rem;color:rgba(245,239,224,.38);margin-top:6px;font-family:'DM Mono',monospace"></div>
+    </div>
+
+    <div class="vc-card">
+      <div class="vc-card-title">Players</div>
+      <div style="display:grid;grid-template-columns:1fr 100px 32px;gap:6px;padding:0 2px 6px;border-bottom:1px solid rgba(255,255,255,.06);margin-bottom:6px">
+        <span style="font-size:.62rem;text-transform:uppercase;letter-spacing:1.2px;color:rgba(245,239,224,.35);font-weight:600">Name</span>
+        <span style="font-size:.62rem;text-transform:uppercase;letter-spacing:1.2px;color:rgba(245,239,224,.35);font-weight:600;text-align:center">Buy-In ($)</span>
+        <span></span>
+      </div>
+      <div class="vc-player-list" id="vc-plist"></div>
+      <button class="vc-add-player" onclick="vcAddPlayerRow()" style="margin-top:8px">+ Add Player</button>
+    </div>
+
+    <button class="vc-start-btn" onclick="vcStartGame()">Deal Me In →</button>
+    <div class="vc-tip">💡 Press Enter after a player name to jump to the next row. Adjust individual buy-ins if players are buying in for different amounts.</div>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div id="vc-game" class="vc-game">
+    <div class="vc-topbar">
+      <div class="vc-pot-block">
+        <span class="vc-pot-label">Total Pot</span>
+        <span class="vc-pot-val" id="g-pot">$0</span>
+        <span class="vc-pot-breakdown" id="g-pot-breakdown"></span>
+      </div>
+      <div class="vc-info-block">
+        <div class="vc-blinds-info" id="g-blinds"></div>
+        <div class="vc-street-info" id="g-street">Pre-Flop · Round 1</div>
+      </div>
+      <div class="vc-topbar-btns">
+        <button class="vc-tb-btn" onclick="vcOpenRebuy()">💰 Rebuy</button>
+        <button class="vc-tb-btn" onclick="vcOpenCashout()">💸 Cash Out</button>
+        <button class="vc-tb-btn" onclick="vcOpenAddPlayer()">+ Player</button>
+        <button class="vc-tb-btn" id="undo-btn" onclick="vcUndo()" style="display:none">↩ Undo</button>
+        <button class="vc-tb-btn primary" onclick="vcNextStreet()">Next Street ▸</button>
+        <button class="vc-tb-btn primary" onclick="vcOpenWinner()">🏆 End Round</button>
+        <button class="vc-tb-btn" onclick="vcOpenSettle()">📊 Settle</button>
+        <button class="vc-tb-btn danger" onclick="vcConfirmEnd()">✕ End</button>
+      </div>
+    </div>
+
+    <div class="vc-players-grid" id="g-grid"></div>
+    <div class="vc-log-wrap">
+      <div class="vc-log-bar">
+        <span class="vc-log-bar-label">Game Log</span>
+        <button class="vc-log-expand" id="log-expand-btn" onclick="toggleLog()">▾ Expand</button>
+      </div>
+      <div class="vc-log" id="g-log"></div>
+    </div>
+
+    <div class="vc-action-bar">
+      <!-- acting indicator -->
+      <div class="vc-action-header">
+        <span class="vc-action-label">Acting:</span>
+        <span class="vc-turn-name" id="g-turn">—</span>
+        <span class="vc-action-hint" id="g-action-hint"></span>
+      </div>
+
+      <!-- Row A: Fold · Check/Call · All In -->
+      <div class="vc-action-row1">
+        <button class="vc-btn fold"  onclick="doAction('fold')">Fold</button>
+        <div style="display:contents">
+          <button class="vc-btn check" id="g-check" onclick="doAction('check')">Check</button>
+          <button class="vc-btn call"  id="g-call"  onclick="doAction('call')" style="display:none">Call</button>
+        </div>
+        <button class="vc-btn allin" id="g-allin" onclick="doAction('allin')">All In</button>
+      </div>
+
+      <!-- Row B: quick presets + fused raise input/button -->
+      <div class="vc-action-row2">
+        <div class="quick-bets">
+          <button class="qb-btn" onclick="setQuickBet('half')">½ Pot</button>
+          <button class="qb-btn" onclick="setQuickBet('pot')">Pot</button>
+          <button class="qb-btn" onclick="setQuickBet('2x')">2×BB</button>
+          <button class="qb-btn" onclick="setQuickBet('3x')">3×BB</button>
+        </div>
+        <div class="vc-raise-wrap">
+          <input class="vc-raise-input" id="g-raise-amt" type="number" min="1" placeholder="Enter amount…"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();doAction('raise')}"/>
+          <button class="vc-raise-commit" id="g-raise-btn" onclick="doAction('raise')">Bet / Raise ↵</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CALCULATOR PAGE ══ -->
+<div class="page" id="page-calc">
+  <div class="layout">
+    <div class="calc-wrapper">
+      <div>
+        <div class="page-title">Chip Calculator</div>
+        <div class="page-subtitle">Enter your game details — get an instant chip distribution.</div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="step-badge">1</div><div class="card-title">Game Setup</div></div>
+        <div class="field-grid three">
+          <div class="field"><label>Buy-In</label>
+            <div class="input-prefix-wrap"><span class="input-prefix">$</span><input type="number" id="buyin" value="20" min="1" oninput="autoUpdate()"/></div></div>
+          <div class="field"><label>Players</label>
+            <div class="counter-row"><button onclick="adj('players',-1)">−</button><input type="number" id="players" value="6" min="2" max="20" oninput="autoUpdate()"/><button onclick="adj('players',1)">+</button></div></div>
+          <div class="field" style="grid-column:1/-1"><label>Blinds (small / big)</label>
+            <div class="blinds-row">
+              <div class="input-prefix-wrap"><span class="input-prefix">$</span><input type="number" id="sb" value="0.10" min="0.01" step="0.01" oninput="disableAuto();autoUpdate()"/></div>
+              <span class="slash">/</span>
+              <div class="input-prefix-wrap"><span class="input-prefix">$</span><input type="number" id="bb" value="0.20" min="0.01" step="0.01" oninput="disableAuto();autoUpdate()"/></div>
+              <button class="auto-btn active" id="autoBtn" onclick="toggleAuto()">Auto</button>
+            </div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="step-badge">2</div><div class="card-title">Your Chip Set</div></div>
+        <div class="toggle-row"><button class="toggle" id="markedToggle" onclick="toggleMarked()"></button><span id="markedLabel">Values printed on chips</span></div>
+        <div class="chip-header-row">
+          <div class="chip-col-label">Color</div><div class="chip-col-label" style="text-align:left">Name</div>
+          <div class="chip-col-label">Value ($)</div><div class="chip-col-label">Count</div><div class="chip-col-label"></div>
+        </div>
+        <div id="chipRows"></div>
+        <button class="add-chip-btn" onclick="addChip()">+ Add Chip Color</button>
+      </div>
+      <div id="resultSection"></div>
+    </div>
+    <aside class="sidebar">
+      <div class="ad-block"><div class="ad-label">Sponsored</div>
+        <a class="ad-slot" href="#" onclick="return false"><div class="ad-icon">🃏</div><div class="ad-name">Ace Card Shop</div><div class="ad-tagline">Premium poker sets, chips & accessories.</div><div class="ad-cta">Shop Now</div></a></div>
+      <div class="ad-block"><div class="ad-label">Sponsored</div>
+        <a class="ad-slot" href="#" onclick="return false"><div class="ad-icon">🍺</div><div class="ad-name">DraftKing Snacks</div><div class="ad-tagline">Game night fuel. Curated for poker players.</div><div class="ad-cta">Order Now</div></a></div>
+      <div class="advertise-box" onclick="alert('Contact ads@chipdeal.com to advertise here!')">
+        <div class="av-icon">📣</div><div class="av-title">Advertise Here</div>
+        <div class="av-text">Reach thousands of home poker players every week.</div>
+        <div class="av-cta">Get in Touch</div></div>
+    </aside>
+  </div>
+</div>
+
+<!-- ══ MODALS ══ -->
+
+<!-- WINNER MODAL — user picks winner(s) per runout only -->
+<div class="vc-overlay" id="m-winner" style="display:none">
+  <div class="vc-modal" style="max-width:500px">
+    <div class="vc-modal-title" id="m-winner-title">🏆 Award Pot</div>
+
+    <!-- Side pot info (read-only, auto-calculated) -->
+    <div id="m-sidepot-info"></div>
+
+    <!-- Runout count picker — only shown when all-in -->
+    <div id="m-runout-section" style="display:none;margin-bottom:16px">
+      <div class="vc-modal-note" style="margin-bottom:8px">How many runouts?</div>
+      <div style="display:flex;gap:8px">
+        <button class="runout-pick" onclick="setRunouts(1)" id="ro-1">1 Runout</button>
+        <button class="runout-pick" onclick="setRunouts(2)" id="ro-2">2 Runouts</button>
+        <button class="runout-pick" onclick="setRunouts(3)" id="ro-3">3 Runouts</button>
+      </div>
+    </div>
+
+    <!-- One winner-picker per runout (app handles side pot math automatically) -->
+    <div id="m-runout-pickers"></div>
+
+    <div class="vc-modal-btns">
+      <button class="vm-btn secondary" onclick="closeM('m-winner')">Cancel</button>
+      <button class="vm-btn primary" onclick="vcAwardPot()">Award &amp; Next Round</button>
+    </div>
+  </div>
+</div>
+
+<!-- REBUY -->
+<div class="vc-overlay" id="m-rebuy" style="display:none">
+  <div class="vc-modal">
+    <div class="vc-modal-title">💰 Rebuy</div>
+    <div class="vc-modal-note">Enter amount to add to any player's stack. Buy-in total will be tracked for settlement.</div>
+    <div id="m-rebuy-list"></div>
+    <div class="vc-modal-btns">
+      <button class="vm-btn secondary" onclick="closeM('m-rebuy')">Cancel</button>
+      <button class="vm-btn primary" onclick="vcApplyRebuy()">Apply</button>
+    </div>
+  </div>
+</div>
+
+<!-- ROUND SUMMARY -->
+<div class="vc-overlay" id="m-summary" style="display:none">
+  <div class="vc-modal">
+    <div class="vc-modal-title" id="m-sum-title">Round Complete</div>
+    <div id="m-sum-body"></div>
+    <div class="vc-modal-btns">
+      <button class="vm-btn primary" onclick="vcNewRound()">Next Round →</button>
+    </div>
+  </div>
+</div>
+
+<!-- SETTLEMENT -->
+<div class="vc-overlay" id="m-settle" style="display:none">
+  <div class="vc-modal" style="max-width:520px">
+    <div class="vc-modal-title">📊 Settlement</div>
+
+    <!-- Bank toggle -->
+    <div class="bank-toggle-row" onclick="toggleBank()">
+      <div>
+        <div class="bank-toggle-label">House Bank</div>
+        <div class="bank-toggle-sub">Someone collected all the buy-ins and will pay everyone out</div>
+      </div>
+      <button class="sw" id="bank-sw" onclick="event.stopPropagation();toggleBank()"></button>
+    </div>
+
+    <!-- No bank: show transfers first, then summary -->
+    <div id="settle-no-bank">
+      <div class="settle-section-title">Transfers</div>
+      <div id="settle-rows"></div>
+      <div class="settle-section-title">Player Summary</div>
+      <div class="settle-player-grid" id="settle-player-grid"></div>
+    </div>
+
+    <!-- Bank mode: show payouts only, no transfers -->
+    <div id="settle-bank-section" style="display:none">
+      <div style="font-size:.78rem;color:rgba(245,239,224,.5);margin-bottom:12px;line-height:1.5">
+        Bank holds <strong id="bank-total-display" style="color:var(--gold-light)">$0</strong> (total buy-ins minus cashouts). The bank pays each player their current stack.
+      </div>
+      <div class="settle-section-title">Bank Pays Each Player</div>
+      <div class="bank-payouts" id="bank-payouts"></div>
+      <div class="settle-section-title">Player Summary</div>
+      <div class="settle-player-grid" id="settle-player-grid-bank"></div>
+    </div>
+
+    <div class="vc-modal-btns">
+      <button class="vm-btn secondary" onclick="closeM('m-settle')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM END -->
+<div class="vc-overlay" id="m-confirm" style="display:none">
+  <div class="vc-modal">
+    <div class="vc-modal-title">End Game?</div>
+    <div class="vc-modal-note">This will end the current game and return to setup. All progress will be lost.</div>
+    <div class="vc-modal-btns">
+      <button class="vm-btn secondary" onclick="closeM('m-confirm')">Cancel</button>
+      <button class="vm-btn danger" onclick="vcEndGame()">Yes, End Game</button>
+    </div>
+  </div>
+</div>
+
+<!-- CASHOUT MODAL -->
+<div class="vc-overlay" id="m-cashout" style="display:none">
+  <div class="vc-modal">
+    <div class="vc-modal-title">💸 Cash Out</div>
+    <div class="vc-modal-note">Cash out a player fully or partially. Their stack is reduced and the settlement ledger is updated.</div>
+    <div id="m-cashout-list"></div>
+    <div class="vc-modal-btns">
+      <button class="vm-btn secondary" onclick="closeM('m-cashout')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- MID-GAME ADD PLAYER -->
+<div class="vc-overlay" id="m-addplayer" style="display:none">
+  <div class="vc-modal">
+    <div class="vc-modal-title">+ Add Player</div>
+    <div class="vc-modal-note">Player joins next round. They sit out the current hand.</div>
+    <div class="add-player-form">
+      <input type="text" id="ap-name" placeholder="Player name" onkeydown="if(event.key==='Enter') vcConfirmAddPlayer()"/>
+      <input type="number" id="ap-stack" placeholder="Buy-in amount" min="1" step="1" onkeydown="if(event.key==='Enter') vcConfirmAddPlayer()"/>
+    </div>
+    <div class="vc-modal-btns">
+      <button class="vm-btn secondary" onclick="closeM('m-addplayer')">Cancel</button>
+      <button class="vm-btn primary" onclick="vcConfirmAddPlayer()">Add to Game</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ═══════════════════════════════════════════
+   NAV
+═══════════════════════════════════════════ */
+function showPage(p){
+  document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('nav a').forEach(el=>el.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  document.getElementById('nav-'+p).classList.add('active');
+}
+
+/* ═══════════════════════════════════════════
+   GAME STATE
+═══════════════════════════════════════════ */
+/*
+  players[]: {
+    id, name, stack, bet, status: 'active'|'folded'|'allin',
+    totalBuyIn,        // total chips purchased (initial + rebuys)
+    handContrib,       // total contributed to pot this hand (across all streets)
+  }
+  Blind positions are LOCKED at hand start (sbIdx, bbIdx fixed).
+  G.lastRaiseSize: the size of the last raise increment (for min-raise enforcement)
+  G.reopened[]: set of player ids for whom action is reopened by a full raise
+  Side pots are computed dynamically from handContrib amounts.
+*/
+let G = {
+  players: [],
+  pot: 0,
+  currentBet: 0,      // highest bet this street
+  lastRaiseSize: 0,   // size of last raise increment
+  turnIdx: 0,
+  dealerIdx: 0,
+  sbIdx: -1,          // LOCKED at hand start
+  bbIdx: -1,          // LOCKED at hand start
+  round: 1,
+  street: 0,          // 0=preflop,1=flop,2=turn,3=river
+  sb: 5, bb: 10,
+  startStack: 1000,
+  roundStartStacks: [],
+  log: [],
+  acted: new Set(),   // player ids who have acted (or are all-in) this street
+  reopened: new Set(),// player ids who must act again due to raise
+  checkmarkMode: false,
+  sidePots: []        // [{amount, eligible:[id,...]}]
+};
+const STREETS = ['Pre-Flop','Flop','Turn','River'];
+
+/* ═══════════════════════════════════════════
+   SETUP
+═══════════════════════════════════════════ */
+/* ── Auto-blinds lookup table ───────────────────────────────────────────
+   Standard home game / casino blind levels by starting stack.
+   Source: common 100BB deep convention.
+   SB = BB/2, BB ≈ stack/100 rounded to a clean number.
+────────────────────────────────────────────────────────────────────── */
+const AUTO_BLIND_TABLE = [
+  { maxStack:  50,   sb: 0.25, bb: 0.50 },
+  { maxStack:  100,  sb: 0.50, bb: 1    },
+  { maxStack:  200,  sb: 1,    bb: 2    },
+  { maxStack:  500,  sb: 2,    bb: 5    },  // 100BB at $500 = $5 BB
+  { maxStack:  1000, sb: 5,    bb: 10   },
+  { maxStack:  2000, sb: 10,   bb: 20   },
+  { maxStack:  5000, sb: 25,   bb: 50   },
+  { maxStack:  10000,sb: 50,   bb: 100  },
+  { maxStack:  Infinity, sb: 100, bb: 200 },
+];
+
+function applyAutoBlinds() {
+  // Use the global default buy-in as the reference stack
+  const defaultStack = parseFloat(document.getElementById('vc-stack').value) || 1000;
+  const level = AUTO_BLIND_TABLE.find(l => defaultStack <= l.maxStack) || AUTO_BLIND_TABLE[AUTO_BLIND_TABLE.length-1];
+  document.getElementById('vc-sb').value = level.sb;
+  document.getElementById('vc-bb').value = level.bb;
+  document.getElementById('auto-blind-note').textContent =
+    `⚡ SB $${level.sb} / BB $${level.bb} — ${Math.round(defaultStack / level.bb)}BB deep`;
+  document.getElementById('auto-blind-btn').style.background = 'rgba(201,168,76,.35)';
+}
+
+function clearAutoBlind() {
+  document.getElementById('auto-blind-note').textContent = '';
+  document.getElementById('auto-blind-btn').style.background = '';
+}
+
+let _playerIdCounter = 0;
+
+// When default buy-in changes, update any stack inputs still showing the old default
+function syncDefaultStack() {
+  const defaultVal = parseFloat(document.getElementById('vc-stack').value) || 1000;
+  document.querySelectorAll('#vc-plist .vc-player-entry .stack-inp').forEach(inp => {
+    inp.placeholder = String(defaultVal);
+  });
+}
+
+function vcAddPlayerRow(name='', stack='', autoFocus=true) {
+  const list = document.getElementById('vc-plist');
+  const n = list.children.length + 1;
+  const defaultStack = parseFloat(document.getElementById('vc-stack').value) || 1000;
+
+  const div = document.createElement('div');
+  div.className = 'vc-player-entry';
+
+  const nameInp = document.createElement('input');
+  nameInp.type = 'text';
+  nameInp.placeholder = 'Player ' + n;
+  nameInp.value = name;
+  // Enter in name field → add next player row and focus its name
+  nameInp.addEventListener('keydown', function(e) {
+    if(e.key === 'Enter') {
+      e.preventDefault();
+      vcAddPlayerRow('', '', true);
+    }
+  });
+
+  const stackInp = document.createElement('input');
+  stackInp.type = 'number';
+  stackInp.className = 'stack-inp';
+  stackInp.placeholder = String(defaultStack);
+  stackInp.value = stack;
+  stackInp.min = '1';
+  stackInp.step = '100';
+  // Enter in stack field → add next player row and focus its name
+  stackInp.addEventListener('keydown', function(e) {
+    if(e.key === 'Enter') {
+      e.preventDefault();
+      vcAddPlayerRow('', '', true);
+    }
+  });
+
+  const rmBtn = document.createElement('button');
+  rmBtn.className = 'vc-rm-btn';
+  rmBtn.textContent = '×';
+  rmBtn.addEventListener('click', () => div.remove());
+
+  div.appendChild(nameInp);
+  div.appendChild(stackInp);
+  div.appendChild(rmBtn);
+  list.appendChild(div);
+
+  // Only auto-focus when explicitly requested (not during batch init)
+  if(autoFocus) nameInp.focus();
+}
+
+function vcStartGame() {
+  const defaultStack = parseFloat(document.getElementById('vc-stack').value) || 1000;
+  const entries = document.querySelectorAll('#vc-plist .vc-player-entry');
+  const players = [];
+  entries.forEach(row => {
+    const nameEl  = row.querySelector('input[type=text]');
+    const stackEl = row.querySelector('.stack-inp');
+    const name  = nameEl?.value.trim();
+    // If no individual stack entered, use the global default
+    const stackVal = parseFloat(stackEl?.value);
+    const stack = stackVal > 0 ? stackVal : defaultStack;
+    if(name) players.push({ name, stack });
+  });
+  if(players.length < 2) { toast('Add at least 2 players!'); return; }
+  G.sb = parseFloat(document.getElementById('vc-sb').value) || 0.5;
+  G.bb = parseFloat(document.getElementById('vc-bb').value) || 1;
+  if(G.sb <= 0 || G.bb <= 0) { toast('Blinds must be greater than 0'); return; }
+  if(G.bb < G.sb) { toast('Big blind must be ≥ small blind'); return; }
+  _playerIdCounter = 0;
+  G.players = players.map(({ name, stack }) => ({
+    id: _playerIdCounter++,
+    name,
+    stack,
+    bet: 0,
+    status: 'active',
+    totalBuyIn: stack,
+    handContrib: 0,
+    cashedOut: 0
+  }));
+  G.round = 1; G.dealerIdx = 0;
+  document.getElementById('vc-setup').style.display = 'none';
+  document.getElementById('vc-game').classList.add('active');
+  vcBeginRound();
+}
+
+/* ═══════════════════════════════════════════
+   ROUND / STREET LOGIC
+═══════════════════════════════════════════ */
+function vcBeginRound() {
+  G.roundStartStacks = G.players.map(p=>({id:p.id, stack:p.stack}));
+  G.pot = 0; G.currentBet = 0; G.lastRaiseSize = G.bb;
+  G.street = 0;
+  G.players.forEach(p=>{
+    if(p.stack > 0) p.status = 'active';
+    p.bet = 0;
+    p.handContrib = 0;
+  });
+
+  const alive = G.players.filter(p=>p.stack > 0);
+  if(alive.length < 2) { toast('Not enough players with chips!'); return; }
+
+  // Lock blind positions for this hand
+  G.sbIdx = nextAliveIdx(G.dealerIdx, 1);
+  G.bbIdx = nextAliveIdx(G.sbIdx, 1);
+
+  postBlind(G.sbIdx, G.sb);
+  postBlind(G.bbIdx, G.bb);
+  G.currentBet = G.bb;
+  G.lastRaiseSize = G.bb;
+
+  // Pre-flop: UTG acts first (after BB), BB gets to act last (can raise their own BB)
+  G.turnIdx = nextAliveIdx(G.bbIdx, 1);
+  G.acted = new Set();
+  G.reopened = new Set();
+
+  // Mark SB and BB as having posted (they have not yet fully "acted")
+  // BB can still raise, SB already called partial
+
+  glog(`▶ Round ${G.round} — ${G.players[G.dealerIdx].name} deals.`, true);
+  glog(`${G.players[G.sbIdx].name} posts SB $${G.sb} · ${G.players[G.bbIdx].name} posts BB $${G.bb}.`);
+  updateSidePots();
+  render();
+}
+
+// Returns the index of the next player who can act
+// (stack > 0 AND not folded). Used for blind posting and turn init.
+function nextAliveIdx(from, skip) {
+  let idx = from;
+  for(let s = 0; s < skip; s++) {
+    let loops = 0;
+    do {
+      idx = (idx + 1) % G.players.length;
+      loops++;
+    } while(
+      (G.players[idx].stack <= 0 || G.players[idx].status === 'folded') &&
+      loops <= G.players.length
+    );
+  }
+  return idx;
+}
+
+function postBlind(pi, amount) {
+  const p = G.players[pi];
+  const amt = Math.min(amount, p.stack);
+  p.stack -= amt; p.bet += amt; G.pot += amt; p.handContrib += amt;
+  if(p.stack === 0) p.status = 'allin';
+}
+
+/* ═══════════════════════════════════════════
+   SIDE POT CALCULATION
+   ─────────────────────────────────────────
+   Simple, correct algorithm:
+   1. Collect every unique handContrib level from players who put chips in.
+   2. For each "cap" level, compute the slice of pot each player
+      contributed up to that cap minus the previous cap.
+   3. Players eligible for a pot level are those whose handContrib
+      is >= the cap AND who are not folded.
+   4. Store [{amount, eligible:[ids]}] sorted smallest-cap-first.
+═══════════════════════════════════════════ */
+function buildSidePots() {
+  // Only players who actually put chips in
+  const contributors = G.players.filter(p => p.handContrib > 0);
+  if(contributors.length === 0) return [];
+
+  // All unique contribution levels, sorted ascending
+  const caps = [...new Set(contributors.map(p => p.handContrib))].sort((a,b)=>a-b);
+
+  const pots = [];
+  let prevCap = 0;
+
+  for(const cap of caps) {
+    // Each player contributes min(their total, cap) - min(their total, prevCap)
+    let amount = 0;
+    G.players.forEach(p => {
+      amount += Math.min(p.handContrib, cap) - Math.min(p.handContrib, prevCap);
+    });
+
+    if(amount <= 0) { prevCap = cap; continue; }
+
+    // Eligible: contributed at least up to this cap level AND not folded
+    const eligible = G.players.filter(p =>
+      p.handContrib >= cap && p.status !== 'folded'
+    ).map(p => p.id);
+
+    pots.push({ amount, eligible, cap });
+    prevCap = cap;
+  }
+
+  // Any excess contribution beyond the highest all-in cap stays in its own pot
+  // (this handles the case where active players bet more than an all-in player)
+  // Already covered above since active players' full handContrib is included.
+
+  return pots;
+}
+
+function updateSidePots() {
+  G.sidePots = buildSidePots();
+  // Display breakdown in topbar
+  const breakdown = G.sidePots.length > 1
+    ? G.sidePots.map((sp,i)=>`P${i+1}:$${sp.amount}`).join(' · ')
+    : '';
+  const el = document.getElementById('g-pot-breakdown');
+  if(el) el.textContent = breakdown;
+}
+
+/* ═══════════════════════════════════════════
+   RENDER
+═══════════════════════════════════════════ */
+function render() {
+  document.getElementById('g-pot').textContent = '$'+G.pot.toLocaleString();
+  const spBreakdown = G.sidePots.length > 1
+    ? G.sidePots.map((sp,i)=>`P${i+1}:$${sp.amount}`).join(' · ')
+    : '';
+  document.getElementById('g-pot-breakdown').textContent = spBreakdown;
+  document.getElementById('g-blinds').textContent = `Blinds $${G.sb}/$${G.bb}`;
+  document.getElementById('g-street').textContent = `${STREETS[G.street]} · Round ${G.round}`;
+
+  const grid = document.getElementById('g-grid'); grid.innerHTML = '';
+  G.players.forEach((p,i) => {
+    const isDealer = i === G.dealerIdx;
+    const isSB = i === G.sbIdx;
+    const isBB = i === G.bbIdx;
+    const isTurn = i === G.turnIdx && p.status === 'active';
+    let cls = 'vc-player-card';
+    if(isTurn) cls += ' active-turn';
+    if(p.status==='folded') cls += ' folded';
+    if(p.status==='allin') cls += ' all-in';
+    if(p.stack===0 && p.status==='folded') cls += ' eliminated';
+    if(isDealer) cls += ' dealer';
+    const blindBadge = (isSB && p.status!=='folded') ? `<span class="vc-blind-badge sb">SB</span>`
+      : (isBB && p.status!=='folded') ? `<span class="vc-blind-badge bb">BB</span>` : '';
+    const stackCls = p.stack===0 ? ' zero' : p.stack < G.bb*5 ? ' low' : '';
+    const statusBadge = p.status==='folded' ? '<span class="vc-status-badge folded">Folded</span>'
+      : p.status==='allin' ? '<span class="vc-status-badge allin">All In</span>'
+      : isTurn ? '<span class="vc-status-badge acting">Acting</span>'
+      : '<span class="vc-status-badge waiting">Waiting</span>';
+    grid.innerHTML += `<div class="${cls}">
+      ${blindBadge}
+      <div class="vc-player-name">${he(p.name)}</div>
+      <div class="vc-player-buyin">Buy-in: $${p.totalBuyIn.toLocaleString()}</div>
+      <div class="vc-player-stack${stackCls}">$${p.stack.toLocaleString()}</div>
+      <div class="vc-bet-row"><span class="vc-bet-label">Bet</span><span class="vc-player-bet">${p.bet>0?'$'+p.bet:'—'}</span></div>
+      ${statusBadge}
+    </div>`;
+  });
+
+  // Action bar
+  const cur = G.players[G.turnIdx];
+  document.getElementById('g-turn').textContent = cur ? cur.name : '—';
+  if(cur) {
+    const callAmt = Math.min(G.currentBet - cur.bet, cur.stack);
+    const canCheck = cur.bet >= G.currentBet;
+    const checkBtn  = document.getElementById('g-check');
+    const callBtn   = document.getElementById('g-call');
+    const allinBtn  = document.getElementById('g-allin');
+    const raiseBtn  = document.getElementById('g-raise-btn');
+    const raiseInput= document.getElementById('g-raise-amt');
+
+    // Row A layout: always 3 equal columns
+    // Slot 1 = Fold (always), Slot 2 = Check OR Call, Slot 3 = All In
+    checkBtn.style.display = canCheck ? '' : 'none';
+    callBtn.style.display  = canCheck ? 'none' : '';
+    allinBtn.style.display = '';  // always show All In in slot 3
+
+    // Update Call label with exact amount
+    callBtn.textContent = `Call $${callAmt.toLocaleString()}`;
+
+    // Raise/Bet button and hint
+    const minRaiseTo = G.currentBet + G.lastRaiseSize;
+    const isBet = G.currentBet === 0;
+    raiseBtn.textContent = isBet ? 'Bet ↵' : 'Raise ↵';
+    raiseInput.placeholder = isBet ? `Min $${G.bb}` : `Min $${minRaiseTo}`;
+    document.getElementById('g-action-hint').textContent =
+      isBet ? `min $${G.bb}` : `bet $${G.currentBet} · min raise → $${minRaiseTo}`;
+
+    // Focus raise input for keyboard-first flow
+    // Only auto-focus if no modal is open
+    if(!document.querySelector('.vc-overlay[style*="flex"]')) {
+      raiseInput.focus({ preventScroll: true });
+    }
+  }
+  updateSidePots();
+}
+
+/* ═══════════════════════════════════════════
+   ACTIONS
+═══════════════════════════════════════════ */
+function doAction(type) {
+  const p = G.players[G.turnIdx];
+  if(!p || p.status !== 'active') { toast('Not that player\'s turn.'); return; }
+
+  pushUndo();
+
+  if(type === 'fold') {
+    p.status = 'folded';
+    G.acted.add(p.id);
+    glog(`${p.name} folds.`);
+
+  } else if(type === 'check') {
+    if(p.bet < G.currentBet) { toast("Can't check — there's a bet to call!"); return; }
+    G.acted.add(p.id);
+    glog(`${p.name} checks.`);
+
+  } else if(type === 'call') {
+    const callAmt = Math.min(G.currentBet - p.bet, p.stack);
+    if(callAmt <= 0) { toast("Nothing to call — check instead!"); return; }
+    p.stack -= callAmt; p.bet += callAmt; G.pot += callAmt; p.handContrib += callAmt;
+    G.acted.add(p.id);
+    if(p.stack === 0) {
+      p.status = 'allin';
+      glog(`${p.name} calls $${callAmt} and is ALL IN!`, true);
+    } else {
+      glog(`${p.name} calls $${callAmt}.`);
+    }
+
+  } else if(type === 'raise') {
+    const raiseTo = parseInt(document.getElementById('g-raise-amt').value);
+    const minRaiseTo = G.currentBet + G.lastRaiseSize;
+    if(!raiseTo || raiseTo < minRaiseTo) {
+      toast(`Min raise to $${minRaiseTo} (last raise size: $${G.lastRaiseSize})`); return;
+    }
+    const maxCanBet = p.bet + p.stack;
+    if(raiseTo > maxCanBet) { toast(`Not enough chips — max you can bet is $${maxCanBet}. Use All In.`); return; }
+
+    const raiseIncrement = raiseTo - G.currentBet;
+    const extra = raiseTo - p.bet;
+    p.stack -= extra; G.pot += extra; p.handContrib += extra; p.bet = raiseTo;
+
+    // Only counts as a "full raise" (reopens action) if increment >= lastRaiseSize
+    const isFullRaise = raiseIncrement >= G.lastRaiseSize;
+    if(isFullRaise) {
+      G.lastRaiseSize = raiseIncrement;
+      G.currentBet = raiseTo;
+      // Reopen action for all active players who already acted (except the raiser)
+      G.reopened = new Set(
+        G.players.filter(q=>q.id !== p.id && q.status==='active').map(q=>q.id)
+      );
+      G.acted = new Set([p.id]);
+      glog(`${p.name} raises to $${raiseTo}.`, true);
+    } else {
+      // Sub-minimum raise (all-in for less) — does NOT reopen action
+      G.currentBet = raiseTo;
+      G.acted.add(p.id);
+      glog(`${p.name} raises to $${raiseTo} (all-in, action not reopened).`, true);
+    }
+    if(p.stack === 0) p.status = 'allin';
+    document.getElementById('g-raise-amt').value = '';
+
+  } else if(type === 'allin') {
+    const total = p.bet + p.stack;
+    G.pot += p.stack; p.handContrib += p.stack; p.bet = total; p.stack = 0;
+    const isFullRaise = (total - G.currentBet) >= G.lastRaiseSize;
+    if(total > G.currentBet) {
+      if(isFullRaise) {
+        G.lastRaiseSize = total - G.currentBet;
+        G.currentBet = total;
+        G.reopened = new Set(G.players.filter(q=>q.id!==p.id&&q.status==='active').map(q=>q.id));
+        G.acted = new Set([p.id]);
+      } else {
+        G.currentBet = total;
+        G.acted.add(p.id);
+      }
+    } else {
+      G.acted.add(p.id);
+    }
+    p.status = 'allin';
+    glog(`${p.name} goes ALL IN for $${total}!`, true);
+  }
+
+  updateSidePots();
+  advance();
+}
+
+/* ═══════════════════════════════════════════
+   TURN ADVANCEMENT — CORRECT POKER LOGIC
+   ─────────────────────────────────────────
+   Betting round ends when ALL of these are true:
+     1. Every active player's bet == currentBet
+     2. Every active player has acted at least once
+        (so they've had a chance to raise)
+   Exception: pre-flop BB gets one free look
+   even when currentBet == BB (no raise yet).
+═══════════════════════════════════════════ */
+function isBettingRoundOver() {
+  const activePlayers = G.players.filter(p => p.status === 'active');
+  if(activePlayers.length === 0) return true;
+
+  // Every active player must have: acted AND matched the current bet
+  const allMatched = activePlayers.every(p =>
+    G.acted.has(p.id) && p.bet >= G.currentBet
+  );
+  if(!allMatched) return false;
+
+  // Pre-flop special: BB gets to act even if everyone just called
+  // Only if BB is still active and hasn't acted yet
+  if(G.street === 0 && G.currentBet === G.bb) {
+    const bbPlayer = G.players[G.bbIdx];
+    if(bbPlayer && bbPlayer.status === 'active' && !G.acted.has(bbPlayer.id)) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+function advance() {
+  const activePlayers  = G.players.filter(p => p.status === 'active');
+  const contestPlayers = G.players.filter(p => p.status === 'active' || p.status === 'allin');
+
+  // ── Terminal: only one player left in hand ────────────────────────────────
+  if(contestPlayers.length <= 1) {
+    vcOpenWinner(); return;
+  }
+
+  // ── Terminal: no active players — everyone is all-in ─────────────────────
+  if(activePlayers.length === 0) {
+    if(G.street < 3) { vcNextStreet(); return; }
+    vcOpenWinner(); return;
+  }
+
+  // ── Check if the betting round is over ───────────────────────────────────
+  if(isBettingRoundOver()) {
+    vcNextStreet(); return;
+  }
+
+  // ── Find the next player who still needs to act ──────────────────────────
+  // "Needs to act" = active AND (bet < currentBet OR hasn't acted OR reopened)
+  const needsToAct = activePlayers.filter(p =>
+    !G.acted.has(p.id)    ||
+    p.bet < G.currentBet  ||
+    G.reopened.has(p.id)
+  );
+
+  if(needsToAct.length === 0) {
+    vcNextStreet(); return;
+  }
+
+  // Walk forward from current position to find next needy player
+  const needsIds = new Set(needsToAct.map(p => p.id));
+  let next = (G.turnIdx + 1) % G.players.length;
+  for(let i = 0; i < G.players.length; i++) {
+    if(needsIds.has(G.players[next].id)) break;
+    next = (next + 1) % G.players.length;
+  }
+
+  // If we couldn't find one (shouldn't happen after checks above), end street
+  if(!needsIds.has(G.players[next].id)) {
+    vcNextStreet(); return;
+  }
+
+  G.turnIdx = next;
+  render();
+}
+
+// Street names for the flash banner
+const STREET_COLORS = { 1:'#3a6bca', 2:'#2eab52', 3:'#e07030' };
+
+function vcNextStreet() {
+  if(G.street >= 3) { vcOpenWinner(); return; }
+
+  G.street++;
+  G.currentBet = 0; G.lastRaiseSize = G.bb;
+  G.acted = new Set(); G.reopened = new Set();
+  G.players.forEach(p => p.bet = 0);
+
+  // ── Find first player who can still act (active, not folded, not allin) ──
+  const activePlayers = G.players.filter(p => p.status === 'active');
+
+  // If nobody is active (all remaining are all-in), just show the flash
+  // and immediately trigger winner modal (or next street if board not run out)
+  if(activePlayers.length === 0) {
+    glog(`── ${STREETS[G.street]} ──`, true);
+    showStreetFlash(STREETS[G.street], STREET_COLORS[G.street] || '#c9a84c');
+    // Small delay so flash is visible, then continue running the board
+    setTimeout(() => {
+      if(G.street < 3) vcNextStreet();
+      else vcOpenWinner();
+    }, 1400);
+    return;
+  }
+
+  // Post-flop: first active player left of dealer (skips folded + allin)
+  G.turnIdx = nextAliveIdx(G.dealerIdx, 1);
+  // nextAliveIdx already skips folded, but double-check we landed on active
+  let safety = 0;
+  while(G.players[G.turnIdx].status !== 'active' && safety < G.players.length) {
+    G.turnIdx = (G.turnIdx + 1) % G.players.length;
+    safety++;
+  }
+
+  // If still not on an active player after the loop, nobody can act → award
+  if(G.players[G.turnIdx].status !== 'active') {
+    glog(`── ${STREETS[G.street]} ──`, true);
+    showStreetFlash(STREETS[G.street], STREET_COLORS[G.street] || '#c9a84c');
+    setTimeout(() => vcOpenWinner(), 1400);
+    return;
+  }
+
+  glog(`── ${STREETS[G.street]} ──`, true);
+  showStreetFlash(STREETS[G.street], STREET_COLORS[G.street] || '#c9a84c');
+  render();
+}
+
+/* ═══════════════════════════════════════════
+   STREET FLASH BANNER
+═══════════════════════════════════════════ */
+function showStreetFlash(streetName, color) {
+  const old = document.getElementById('street-flash');
+  if(old) old.remove();
+  const gameEl = document.getElementById('vc-game');
+  const flash = document.createElement('div');
+  flash.id = 'street-flash';
+  flash.style.cssText = [
+    'position:fixed',
+    'inset:0',
+    'background:rgba(0,0,0,.78)',
+    'display:flex',
+    'align-items:center',
+    'justify-content:center',
+    'z-index:400',
+    'pointer-events:none',
+    'opacity:0',
+    'transition:opacity .15s ease'
+  ].join(';');
+  flash.innerHTML = `<div style="text-align:center">
+    <div style="font-family:'Bebas Neue',sans-serif;font-size:clamp(3rem,10vw,6rem);letter-spacing:10px;color:${color};text-shadow:0 0 50px ${color}99,0 2px 10px rgba(0,0,0,.9);line-height:1">${streetName}</div>
+    <div style="font-family:'DM Mono',monospace;font-size:.85rem;color:rgba(245,239,224,.45);margin-top:10px;letter-spacing:2px">DEAL THE ${streetName.toUpperCase()}</div>
+  </div>`;
+  document.body.appendChild(flash);
+  requestAnimationFrame(() => { flash.style.opacity = '1'; });
+  setTimeout(() => {
+    flash.style.opacity = '0';
+    setTimeout(() => flash.remove(), 200);
+  }, 1200);
+}
+
+/* ═══════════════════════════════════════════
+   QUICK BET BUTTONS
+═══════════════════════════════════════════ */
+function setQuickBet(type) {
+  const p = G.players[G.turnIdx];
+  if(!p) return;
+  let amt = 0;
+  if(type === 'half') amt = Math.round(G.pot / 2);
+  else if(type === 'pot') amt = G.pot;
+  else if(type === '2x') amt = G.currentBet + G.bb * 2;
+  else if(type === '3x') amt = G.currentBet + G.bb * 3;
+  // Snap to min raise if below
+  const minRaiseTo = G.currentBet + G.lastRaiseSize;
+  if(amt < minRaiseTo) amt = minRaiseTo;
+  // Cap at player stack
+  const maxCanBet = p.bet + p.stack;
+  if(amt > maxCanBet) amt = maxCanBet;
+  document.getElementById('g-raise-amt').value = amt;
+}
+
+/* ═══════════════════════════════════════════
+   UNDO SYSTEM — stores up to 3 snapshots
+═══════════════════════════════════════════ */
+const UNDO_STACK = [];
+const UNDO_MAX = 3;
+
+function pushUndo() {
+  // Deep-clone only the parts that change during an action
+  const snap = {
+    players: G.players.map(p=>({...p})),
+    pot: G.pot,
+    currentBet: G.currentBet,
+    lastRaiseSize: G.lastRaiseSize,
+    turnIdx: G.turnIdx,
+    street: G.street,
+    acted: new Set(G.acted),
+    reopened: new Set(G.reopened),
+    sidePots: G.sidePots.map(sp=>({...sp, eligible:[...sp.eligible]})),
+    log: [...G.log]
+  };
+  UNDO_STACK.push(snap);
+  if(UNDO_STACK.length > UNDO_MAX) UNDO_STACK.shift();
+  document.getElementById('undo-btn').style.display = '';
+  document.getElementById('undo-btn').textContent = `↩ Undo (${UNDO_STACK.length})`;
+}
+
+function vcUndo() {
+  if(!UNDO_STACK.length) { toast('Nothing to undo'); return; }
+  const snap = UNDO_STACK.pop();
+  G.players     = snap.players;
+  G.pot         = snap.pot;
+  G.currentBet  = snap.currentBet;
+  G.lastRaiseSize = snap.lastRaiseSize;
+  G.turnIdx     = snap.turnIdx;
+  G.street      = snap.street;
+  G.acted       = snap.acted;
+  G.reopened    = snap.reopened;
+  G.sidePots    = snap.sidePots;
+  G.log         = snap.log;
+  const undoBtn = document.getElementById('undo-btn');
+  undoBtn.textContent = UNDO_STACK.length > 0 ? `↩ Undo (${UNDO_STACK.length})` : '↩ Undo';
+  if(!UNDO_STACK.length) undoBtn.style.display = 'none';
+  glog('↩ Action undone.', true);
+  render();
+}
+
+/* ═══════════════════════════════════════════
+   WINNER / SIDE POT AWARD
+   ─────────────────────────────────────────
+   The user ONLY picks who won each runout.
+   Side pot distribution is 100% automatic:
+
+   For each runout the user selects winner(s).
+   To distribute:
+     For each side pot (sorted smallest first):
+       - winner is the runout winner IF they are
+         eligible for that pot, otherwise the pot
+         goes to the eligible player(s) who are
+         closest in contrib (next eligible winner).
+       - If the runout winner isn't eligible for a
+         side pot, that pot goes to the highest-
+         eligible remaining player (or splits if
+         multiple eligible players tie).
+     Runout pots split evenly across runouts.
+═══════════════════════════════════════════ */
+
+let AW = {
+  pots: [],        // final side pots [{amount, eligible:[ids]}]
+  runouts: 1,
+  isAllIn: false,
+  // winnerSets[runoutIdx] = Set of player ids chosen as runout winner
+  winnerSets: []
+};
+
+function vcOpenWinner() {
+  updateSidePots();
+  // Always use buildSidePots for the final snapshot
+  const pots = buildSidePots();
+  // If no side pots (everyone contributed equally), one pot covering all contested
+  const contested = G.players.filter(p => p.status === 'active' || p.status === 'allin');
+  const finalPots = pots.length > 0 ? pots : [{
+    amount: G.pot,
+    eligible: contested.map(p => p.id),
+    cap: Infinity
+  }];
+
+  const hasAllIn = contested.some(p => p.status === 'allin');
+
+  AW = {
+    pots: finalPots,
+    runouts: 1,
+    isAllIn: hasAllIn,
+    winnerSets: [new Set()]
+  };
+
+  // Title
+  document.getElementById('m-winner-title').textContent =
+    `🏆 Award Pot ($${G.pot})`;
+
+  // Side pot info display (read-only)
+  const spInfo = document.getElementById('m-sidepot-info');
+  if(finalPots.length > 1) {
+    spInfo.innerHTML = `
+      <div style="background:rgba(0,0,0,.25);border-radius:8px;padding:10px 14px;margin-bottom:14px">
+        <div style="font-size:.62rem;text-transform:uppercase;letter-spacing:1.5px;color:rgba(245,239,224,.4);font-weight:600;margin-bottom:8px">Side Pots (auto-distributed)</div>
+        ${finalPots.map((sp,i) => {
+          const names = sp.eligible.map(id => G.players.find(p=>p.id===id)?.name||'?').join(', ');
+          return `<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:.8rem;border-bottom:1px solid rgba(255,255,255,.06)">
+            <span style="color:rgba(245,239,224,.6)">Pot ${i+1} — eligible: ${names}</span>
+            <span style="font-family:'DM Mono',monospace;color:var(--gold-light);font-weight:600">$${sp.amount}</span>
+          </div>`;
+        }).join('')}
+      </div>`;
+  } else {
+    spInfo.innerHTML = '';
+  }
+
+  // Runout section
+  document.getElementById('m-runout-section').style.display = hasAllIn ? '' : 'none';
+  document.querySelectorAll('.runout-pick').forEach(b => b.classList.remove('active'));
+  document.getElementById('ro-1').classList.add('active');
+
+  renderRunoutPickers();
+  document.getElementById('m-winner').style.display = 'flex';
+}
+
+function setRunouts(n) {
+  AW.runouts = n;
+  document.querySelectorAll('.runout-pick').forEach(b => b.classList.remove('active'));
+  document.getElementById('ro-'+n).classList.add('active');
+  // Resize winnerSets
+  while(AW.winnerSets.length < n) AW.winnerSets.push(new Set());
+  AW.winnerSets.length = n;
+  renderRunoutPickers();
+}
+
+function renderRunoutPickers() {
+  const body = document.getElementById('m-runout-pickers');
+  const runoutLabels = ['1st Runout','2nd Runout','3rd Runout'];
+  // All contested players can be picked as runout winner
+  const contested = G.players.filter(p => p.status === 'active' || p.status === 'allin');
+
+  body.innerHTML = Array.from({length: AW.runouts}, (_, ri) => {
+    const label = AW.runouts > 1 ? runoutLabels[ri] : 'Winner';
+    // Per-runout pot total shown when >1 runout
+    const perRunoutTotal = AW.runouts > 1
+      ? ` — $${Math.floor(G.pot / AW.runouts)} this runout`
+      : ` — $${G.pot}`;
+
+    const rows = contested.map(p => {
+      const checked = AW.winnerSets[ri] && AW.winnerSets[ri].has(p.id);
+      return `<div class="pot-winner-row ${checked?'selected':''}"
+        onclick="toggleRunoutWinner(${ri},${p.id},this)">
+        <input type="checkbox" ${checked?'checked':''} readonly/>
+        <span class="pot-winner-name">${he(p.name)}</span>
+        <span class="pot-winner-stack">stack $${p.stack.toLocaleString()}</span>
+      </div>`;
+    }).join('');
+
+    return `<div class="runout-block" style="margin-bottom:10px">
+      <div class="runout-block-title">${label}${perRunoutTotal}</div>
+      ${rows}
+    </div>`;
+  }).join('');
+}
+
+function toggleRunoutWinner(runoutIdx, playerId, el) {
+  const ws = AW.winnerSets[runoutIdx];
+  if(ws.has(playerId)) {
+    ws.delete(playerId);
+    el.classList.remove('selected');
+    el.querySelector('input').checked = false;
+  } else {
+    ws.add(playerId);
+    el.classList.add('selected');
+    el.querySelector('input').checked = true;
+  }
+}
+
+function vcAwardPot() {
+  // Validate: every runout has at least one winner selected
+  for(let ri = 0; ri < AW.runouts; ri++) {
+    if(!AW.winnerSets[ri] || AW.winnerSets[ri].size === 0) {
+      toast(`Pick a winner for ${AW.runouts > 1 ? 'runout ' + (ri+1) : 'the hand'}`);
+      return;
+    }
+  }
+
+  const logParts = [];
+
+  // ── Distribute each side pot per runout ──────────────────────────────────
+  // Each side pot splits evenly across runouts.
+  // For each (pot × runout) slice:
+  //   • The runout winner(s) who are ELIGIBLE for this pot win it.
+  //   • If the runout winner is NOT eligible (they went all-in for less),
+  //     the pot goes to the eligible player(s) among the runout winner set
+  //     who ARE eligible — or falls back to ALL eligible players splitting it.
+  //   • If multiple winners selected and some eligible/some not: only
+  //     eligible ones share the pot.
+
+  AW.pots.forEach((pot, pi) => {
+    const eligSet = new Set(pot.eligible);
+    const perRunout = Math.floor(pot.amount / AW.runouts);
+    const extraFirst = pot.amount - perRunout * AW.runouts;
+
+    for(let ri = 0; ri < AW.runouts; ri++) {
+      const slice = perRunout + (ri === 0 ? extraFirst : 0);
+      if(slice <= 0) continue;
+
+      // Runout winners who are eligible for this pot
+      const chosenIds = [...AW.winnerSets[ri]];
+      let potWinners = chosenIds.filter(id => eligSet.has(id));
+
+      // If none of the chosen winners are eligible for this pot,
+      // fall back to all eligible players splitting (chop)
+      if(potWinners.length === 0) {
+        potWinners = [...eligSet];
+      }
+
+      const perWinner = Math.floor(slice / potWinners.length);
+      const extraW    = slice - perWinner * potWinners.length;
+
+      potWinners.forEach((id, wi) => {
+        const p = G.players.find(x => x.id === id);
+        if(p) {
+          p.stack += perWinner + (wi === 0 ? extraW : 0);
+          p.status = 'active';
+        }
+      });
+
+      const names = potWinners.map(id => G.players.find(p=>p.id===id)?.name||'?').join(' & ');
+      const potLabel = AW.pots.length > 1 ? `Pot ${pi+1}` : '';
+      const roLabel  = AW.runouts > 1 ? ` R${ri+1}` : '';
+      logParts.push(`${potLabel}${roLabel}$${slice}→${names}`.replace(/^→/,''));
+    }
+  });
+
+  glog('🏆 ' + logParts.join(' · '), true);
+  closeM('m-winner');
+  showSummary();
+}
+
+/* ═══════════════════════════════════════════
+   ROUND SUMMARY\n═══════════════════════════════════════════ */
+function showSummary() {
+  document.getElementById('m-sum-title').textContent = `Round ${G.round} Complete`;
+  const rows = G.players.map(p=>{
+    const b = G.roundStartStacks.find(s=>s.id===p.id)?.stack ?? 0;
+    const d = p.stack - b;
+    return `<div class="rs-row">
+      <span class="rs-name">${he(p.name)}</span>
+      <span class="rs-val ${d>0?'pos':d<0?'neg':'zero'}">${d>0?'+':''}$${d}</span>
+    </div>`;
+  }).join('');
+  document.getElementById('m-sum-body').innerHTML = rows;
+  document.getElementById('m-summary').style.display = 'flex';
+}
+
+function vcNewRound() {
+  closeM('m-summary');
+  G.round++;
+  // Advance dealer to next player with chips
+  G.dealerIdx = (G.dealerIdx+1) % G.players.length;
+  let loops = 0;
+  while(G.players[G.dealerIdx].stack <= 0 && loops < G.players.length) {
+    G.dealerIdx = (G.dealerIdx+1) % G.players.length; loops++;
+  }
+  vcBeginRound();
+}
+
+/* ═══════════════════════════════════════════
+   REBUY
+═══════════════════════════════════════════ */
+function vcOpenRebuy() {
+  document.getElementById('m-rebuy-list').innerHTML = G.players.map(p=>`
+    <div class="rebuy-row">
+      <span class="rebuy-name">${he(p.name)}</span>
+      <span class="rebuy-stack">Stack: $${p.stack.toLocaleString()} · Total in: $${p.totalBuyIn}</span>
+      <input class="rebuy-input" id="rb-${p.id}" type="number" min="0" placeholder="+chips"/>
+    </div>`).join('');
+  document.getElementById('m-rebuy').style.display = 'flex';
+}
+
+function vcApplyRebuy() {
+  G.players.forEach(p=>{
+    const el = document.getElementById('rb-'+p.id);
+    const amt = parseInt(el?.value)||0;
+    if(amt > 0) {
+      p.stack += amt;
+      p.totalBuyIn += amt;
+      if(p.status==='folded' && p.stack > 0) p.status = 'active';
+      glog(`${p.name} rebuys +$${amt}. Total in: $${p.totalBuyIn}.`, true);
+    }
+  });
+  closeM('m-rebuy'); render();
+}
+
+/* ═══════════════════════════════════════════
+   SETTLEMENT
+═══════════════════════════════════════════ */
+let _bankOn = false;
+
+function toggleBank() {
+  _bankOn = !_bankOn;
+  document.getElementById('bank-sw').classList.toggle('on', _bankOn);
+  document.getElementById('settle-no-bank').style.display    = _bankOn ? 'none' : '';
+  document.getElementById('settle-bank-section').style.display = _bankOn ? '' : 'none';
+  renderSettle();
+}
+
+function vcOpenSettle() {
+  _bankOn = false;
+  document.getElementById('bank-sw').classList.remove('on');
+  document.getElementById('settle-no-bank').style.display    = '';
+  document.getElementById('settle-bank-section').style.display = 'none';
+  renderSettle();
+  document.getElementById('m-settle').style.display = 'flex';
+}
+
+function playerCardHTML(n) {
+  const cls    = n.net > 0 ? 'winner' : n.net < 0 ? 'loser' : '';
+  const netCls = n.net > 0 ? 'pos'    : n.net < 0 ? 'neg'   : 'zero';
+  const coRow  = n.cashedOut > 0
+    ? `<div class="settle-stat"><span class="settle-stat-lbl">Cashed out</span><span class="settle-stat-val">$${n.cashedOut}</span></div>` : '';
+  return `<div class="settle-player-card ${cls}">
+    <div class="settle-pname">${he(n.name)}</div>
+    <div class="settle-stat"><span class="settle-stat-lbl">Bought in</span><span class="settle-stat-val">$${n.buyin}</span></div>
+    <div class="settle-stat"><span class="settle-stat-lbl">Stack</span><span class="settle-stat-val">$${n.stack}</span></div>
+    ${coRow}
+    <div class="settle-net ${netCls}">${n.net >= 0 ? '+' : ''}$${n.net}</div>
+  </div>`;
+}
+
+function renderSettle() {
+  // Build net per player: (stack + cashed out) − total buy-in
+  const nets = G.players.map(p => ({
+    name:      p.name,
+    buyin:     p.totalBuyIn,
+    stack:     p.stack,
+    cashedOut: p.cashedOut || 0,
+    net:       (p.stack + (p.cashedOut || 0)) - p.totalBuyIn
+  }));
+
+  const playerCardsHTML = nets.map(playerCardHTML).join('');
+
+  if(!_bankOn) {
+    // ── No-bank mode: transfers first ──────────────────────────────────────
+    document.getElementById('settle-player-grid').innerHTML = playerCardsHTML;
+
+    // Greedy minimum-transfer algorithm
+    const d = nets.filter(n => n.net < 0).sort((a,b)=>a.net-b.net).map(n=>({name:n.name, amt:-n.net}));
+    const w = nets.filter(n => n.net > 0).sort((a,b)=>b.net-a.net).map(n=>({name:n.name, amt: n.net}));
+    const txns = [];
+    let di=0, wi=0;
+    while(di < d.length && wi < w.length) {
+      const pay = Math.round(Math.min(d[di].amt, w[wi].amt));
+      if(pay > 0) txns.push({from:d[di].name, to:w[wi].name, amount:pay});
+      d[di].amt -= pay; w[wi].amt -= pay;
+      if(d[di].amt <= 0.01) di++;
+      if(w[wi].amt <= 0.01) wi++;
+    }
+    document.getElementById('settle-rows').innerHTML = txns.length === 0
+      ? `<div style="text-align:center;color:rgba(245,239,224,.38);font-size:.82rem;padding:10px 0">Everyone is even — no transfers needed!</div>`
+      : txns.map(t=>`<div class="settlement-row">
+          <span class="settle-from">${he(t.from)}</span>
+          <span class="settle-arrow">pays</span>
+          <span class="settle-to">${he(t.to)}</span>
+          <span class="settle-amt">$${t.amount}</span>
+        </div>`).join('');
+
+  } else {
+    // ── Bank mode: bank pays each player their stack, no player-to-player transfers ──
+    // Bank total = total buy-ins − total cashed out (chips that already left the bank)
+    const totalBuyIn   = G.players.reduce((s,p)=>s+p.totalBuyIn, 0);
+    const totalCashedOut = G.players.reduce((s,p)=>s+(p.cashedOut||0), 0);
+    const bankTotal    = totalBuyIn - totalCashedOut;
+
+    document.getElementById('bank-total-display').textContent = `$${bankTotal}`;
+
+    // Each player gets back exactly their current stack from the bank
+    const payouts = nets.filter(n => n.stack > 0).sort((a,b)=>b.stack-a.stack);
+    document.getElementById('bank-payouts').innerHTML = payouts.length === 0
+      ? `<div style="font-size:.78rem;color:rgba(245,239,224,.35);padding:4px 0">No players have chips remaining</div>`
+      : payouts.map(n=>`<div class="bank-payout-row">
+          <span class="bank-payout-name">${he(n.name)}</span>
+          <span class="bank-payout-amt">$${n.stack}</span>
+        </div>`).join('');
+
+    // Player summary cards (same as no-bank)
+    document.getElementById('settle-player-grid-bank').innerHTML = playerCardsHTML;
+  }
+}
+
+/* ═══════════════════════════════════════════
+   CASHOUT (mid-game)
+   Rules:
+   • Cannot cash out the player whose turn it
+     currently is (they must act first).
+   • Cannot cash out a player who has chips in
+     the pot this hand (bet > 0 or all-in) —
+     they must finish the hand first.
+   • Partial cashout reduces stack but keeps
+     the player in the game.
+   • Full cashout removes all stack chips and
+     marks them as sitting out next round.
+     Any chips already in the pot stay in the
+     pot (they cannot be withdrawn).
+═══════════════════════════════════════════ */
+function cashoutBlockReason(p) {
+  // Currently acting
+  if(G.players[G.turnIdx]?.id === p.id && p.status === 'active') {
+    return 'currently acting — they must act first';
+  }
+  // Has chips in the pot this hand
+  if(p.bet > 0) {
+    return `has $${p.bet} in the pot this street — wait until hand ends`;
+  }
+  if(p.status === 'allin') {
+    return 'all-in this hand — wait until hand ends';
+  }
+  // No chips left to cash out
+  if(p.stack <= 0) {
+    return 'no chips left';
+  }
+  return null; // allowed
+}
+
+function vcOpenCashout() {
+  // Show all players with chips or who have cashed out before
+  const all = G.players.filter(p => p.stack > 0 || (p.cashedOut||0) > 0);
+  if(all.length === 0) {
+    toast('No players have chips to cash out'); return;
+  }
+  document.getElementById('m-cashout-list').innerHTML = all.map(p => {
+    const blockReason = cashoutBlockReason(p);
+    const blocked = !!blockReason;
+    const availableStack = p.stack; // chips NOT in pot (bet is already deducted from stack)
+
+    if(blocked) {
+      return `<div class="cashout-row" style="opacity:.45">
+        <div>
+          <div class="cashout-name">${he(p.name)}</div>
+          <div class="cashout-stack">Stack: $${p.stack.toLocaleString()} · ${blockReason}</div>
+        </div>
+        <div style="font-size:.72rem;color:rgba(245,239,224,.35);font-style:italic">Unavailable</div>
+      </div>`;
+    }
+
+    return `<div class="cashout-row">
+      <div>
+        <div class="cashout-name">${he(p.name)}</div>
+        <div class="cashout-stack">Stack: $${availableStack.toLocaleString()} · Total in: $${p.totalBuyIn}</div>
+      </div>
+      <div class="cashout-btns">
+        <div class="cashout-partial-wrap">
+          <input class="cashout-input" id="co-${p.id}" type="number" min="1" max="${availableStack}" step="1" placeholder="Amount"/>
+          <button class="co-part-btn" onclick="vcCashoutPartial(${p.id})">Partial</button>
+        </div>
+        <button class="co-full-btn" onclick="vcCashoutFull(${p.id})">Full Out</button>
+      </div>
+    </div>`;
+  }).join('');
+  document.getElementById('m-cashout').style.display = 'flex';
+}
+
+function vcCashoutPartial(playerId) {
+  const p = G.players.find(x => x.id === playerId);
+  if(!p) return;
+  const reason = cashoutBlockReason(p);
+  if(reason) { toast(`Cannot cash out ${p.name}: ${reason}`); return; }
+  const inp = document.getElementById('co-' + playerId);
+  const amt = parseFloat(inp?.value);
+  if(!amt || amt <= 0) { toast('Enter a valid amount'); return; }
+  if(amt > p.stack) { toast(`${p.name} only has $${p.stack} available (not counting chips in pot)`); return; }
+  // Deduct from stack only — do NOT touch bet/handContrib/pot
+  p.stack -= amt;
+  p.cashedOut = (p.cashedOut || 0) + amt;
+  // If they've now run out of chips outside the pot, they'll be handled
+  // naturally when the hand ends (stack = 0 → won't be dealt in next round)
+  glog(`💸 ${p.name} cashes out $${amt}. Stack now: $${p.stack}.`, true);
+  toast(`${p.name} cashed out $${amt}`);
+  closeM('m-cashout');
+  render();
+}
+
+function vcCashoutFull(playerId) {
+  const p = G.players.find(x => x.id === playerId);
+  if(!p) return;
+  const reason = cashoutBlockReason(p);
+  if(reason) { toast(`Cannot cash out ${p.name}: ${reason}`); return; }
+  if(p.stack <= 0) { toast('No chips to cash out'); return; }
+  const amt = p.stack;
+  p.cashedOut = (p.cashedOut || 0) + amt;
+  p.stack = 0;
+  // Mark as sitting out — vcBeginRound will skip them (stack = 0)
+  // Do NOT change status mid-hand; let current hand finish naturally.
+  // Between hands, stack=0 means they won't be dealt in.
+  glog(`💸 ${p.name} fully cashes out $${amt} and sits out.`, true);
+  toast(`${p.name} cashed out $${amt} and left`);
+  closeM('m-cashout');
+  render();
+}
+
+/* ═══════════════════════════════════════════
+   MID-GAME ADD PLAYER
+═══════════════════════════════════════════ */
+function vcOpenAddPlayer() {
+  document.getElementById('ap-name').value = '';
+  document.getElementById('ap-stack').value = '';
+  document.getElementById('m-addplayer').style.display = 'flex';
+  setTimeout(() => document.getElementById('ap-name').focus(), 50);
+}
+
+function vcConfirmAddPlayer() {
+  const name  = document.getElementById('ap-name').value.trim();
+  const stack = parseFloat(document.getElementById('ap-stack').value);
+  if(!name) { toast('Enter a player name'); return; }
+  if(!stack || stack <= 0) { toast('Enter a buy-in amount'); return; }
+  const newPlayer = {
+    id: _playerIdCounter++,
+    name, stack,
+    bet: 0,
+    status: 'active',
+    totalBuyIn: stack,
+    handContrib: 0,
+    cashedOut: 0
+  };
+  G.players.push(newPlayer);
+  glog(`➕ ${name} joins the game with $${stack}.`, true);
+  toast(`${name} added — joins next round`);
+  closeM('m-addplayer');
+  render();
+}
+
+/* ═══════════════════════════════════════════
+   END GAME
+═══════════════════════════════════════════ */
+function vcConfirmEnd() { document.getElementById('m-confirm').style.display='flex'; }
+function vcEndGame() {
+  closeM('m-confirm');
+  document.getElementById('vc-game').classList.remove('active');
+  document.getElementById('vc-setup').style.display = '';
+  document.getElementById('vc-plist').innerHTML = '';
+  G.log = []; document.getElementById('g-log').innerHTML = '';
+  for(let i=0;i<4;i++) vcAddPlayerRow('', '', false);
+}
+
+/* ═══════════════════════════════════════════
+   LOG
+═══════════════════════════════════════════ */
+function glog(msg, hi=false) {
+  G.log.unshift({msg, hi});
+  const el = document.getElementById('g-log');
+  if(el) el.innerHTML = G.log.slice(0, 60).map(e =>
+    `<div class="vc-log-entry${e.hi ? ' hi' : ''}">${e.msg}</div>`
+  ).join('');
+  // update expand button count
+  const btn = document.getElementById('log-expand-btn');
+  if(btn && !el?.classList.contains('expanded')) {
+    const expanded = el?.classList.contains('expanded');
+    btn.textContent = expanded ? '▴ Collapse' : `▾ ${G.log.length} moves`;
+  }
+}
+
+function toggleLog() {
+  const el = document.getElementById('g-log');
+  const btn = document.getElementById('log-expand-btn');
+  if(!el || !btn) return;
+  const expanding = !el.classList.contains('expanded');
+  el.classList.toggle('expanded', expanding);
+  btn.textContent = expanding ? '▴ Collapse' : `▾ ${G.log.length} moves`;
+  if(expanding) el.scrollTop = 0; // show newest first
+}
+
+/* ═══════════════════════════════════════════
+   MODALS / UTILS
+═══════════════════════════════════════════ */
+function closeM(id) { document.getElementById(id).style.display='none'; }
+function he(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 3000);
+}
+
+/* ═══════════════════════════════════════════
+   CALCULATOR
+═══════════════════════════════════════════ */
+const CHIP_COLORS=[{name:'White',hex:'#f0f0f0'},{name:'Red',hex:'#e03a3a'},{name:'Blue',hex:'#3a6bca'},{name:'Green',hex:'#2eab52'},{name:'Black',hex:'#1a1a1a'},{name:'Purple',hex:'#8a3ac9'},{name:'Yellow',hex:'#e0c020'},{name:'Pink',hex:'#e060a0'},{name:'Orange',hex:'#e07030'},{name:'Gray',hex:'#909090'}];
+let chips=[{colorIdx:0,value:1,count:100},{colorIdx:1,value:5,count:100},{colorIdx:2,value:10,count:60},{colorIdx:3,value:25,count:40},{colorIdx:4,value:100,count:20}];
+let autoBlindMode=true, markedMode=false;
+function initCalc(){renderChipRows();setAutoBlind();autoUpdate();}
+function adj(id,d){const el=document.getElementById(id);let v=parseInt(el.value)+d;if(id==='players')v=Math.max(2,Math.min(20,v));el.value=v;autoUpdate();}
+function toggleAuto(){autoBlindMode=!autoBlindMode;document.getElementById('autoBtn').className='auto-btn'+(autoBlindMode?' active':'');if(autoBlindMode)setAutoBlind();}
+function disableAuto(){autoBlindMode=false;document.getElementById('autoBtn').className='auto-btn';}
+function setAutoBlind(){const b=parseFloat(document.getElementById('buyin').value)||20;const bb=+(b/100).toPrecision(2);document.getElementById('bb').value=bb;document.getElementById('sb').value=+(bb/2).toPrecision(2);}
+function toggleMarked(){markedMode=!markedMode;document.getElementById('markedToggle').className='toggle'+(markedMode?' on':'');document.getElementById('markedLabel').textContent=markedMode?'Values printed on chips (marked)':'Values printed on chips';autoUpdate();}
+function renderChipRows(){const c=document.getElementById('chipRows');c.innerHTML='';chips.forEach((chip,i)=>{const col=CHIP_COLORS[chip.colorIdx];const row=document.createElement('div');row.className='chip-row';const sw=document.createElement('div');sw.className='chip-swatch';sw.style.background=col.hex;sw.title='Click to cycle';sw.onclick=()=>cycleColor(i);const sel=document.createElement('select');sel.className='chip-color-select';CHIP_COLORS.forEach((cc,ci)=>{const o=document.createElement('option');o.value=ci;o.textContent=cc.name;if(ci===chip.colorIdx)o.selected=true;sel.appendChild(o);});sel.onchange=()=>{chips[i].colorIdx=parseInt(sel.value);renderChipRows();autoUpdate();};const vi=document.createElement('input');vi.type='number';vi.className='chip-input';vi.value=chip.value;vi.min='0.01';vi.step='0.01';vi.placeholder='Value';vi.oninput=()=>{chips[i].value=parseFloat(vi.value)||0;autoUpdate();};const ci2=document.createElement('input');ci2.type='number';ci2.className='chip-input';ci2.value=chip.count;ci2.min='0';ci2.placeholder='Count';ci2.oninput=()=>{chips[i].count=parseInt(ci2.value)||0;autoUpdate();};const rm=document.createElement('button');rm.className='remove-chip';rm.innerHTML='×';rm.onclick=()=>{chips.splice(i,1);renderChipRows();autoUpdate();};row.append(sw,sel,vi,ci2,rm);c.appendChild(row);});}
+function cycleColor(i){chips[i].colorIdx=(chips[i].colorIdx+1)%CHIP_COLORS.length;renderChipRows();autoUpdate();}
+function addChip(){const used=chips.map(c=>c.colorIdx);let next=0;for(let ci=0;ci<CHIP_COLORS.length;ci++){if(!used.includes(ci)){next=ci;break;}}chips.push({colorIdx:next,value:0,count:0});renderChipRows();autoUpdate();}
+function autoUpdate(){if(autoBlindMode)setAutoBlind();calculate();}
+function calculate(){const buyin=parseFloat(document.getElementById('buyin').value)||0,players=parseInt(document.getElementById('players').value)||0,sb=parseFloat(document.getElementById('sb').value)||0,bb=parseFloat(document.getElementById('bb').value)||0;const sec=document.getElementById('resultSection');const warn=[];const valid=chips.filter(c=>c.value>0&&c.count>0);if(buyin<=0||players<=0||valid.length===0){sec.innerHTML=`<div class="result-card"><div class="result-body"><div class="empty-state"><div class="big">🃏</div>Enter your buy-in, players, and chip inventory.</div></div></div>`;return;}const sorted=[...valid].sort((a,b)=>a.value-b.value);if(sorted[0].value>sb&&sb>0)warn.push(`Smallest chip ($${sorted[0].value}) > small blind ($${sb}).`);let rem=buyin;const dist=[];for(let ci=sorted.length-1;ci>=0;ci--){const chip=sorted[ci];const pp=Math.min(Math.floor(rem/chip.value),Math.floor(chip.count/players));dist.push({...chip,perPlayer:pp,allocated:pp*players,leftInBank:chip.count-pp*players});rem-=pp*chip.value;}dist.reverse();const tot=dist.reduce((s,d)=>s+d.perPlayer*d.value,0),totC=dist.reduce((s,d)=>s+d.perPlayer,0),totB=dist.reduce((s,d)=>s+d.leftInBank,0),bbD=bb>0?Math.round(tot/bb):0;if(Math.abs(tot-buyin)>0.01)warn.push(`Stack ($${tot.toFixed(2)}) doesn't match buy-in ($${buyin}).`);if(bbD>0&&(bbD<50||bbD>200))warn.push(`Starting depth ${bbD} BBs — ideal 50–150 BBs.`);const fv=v=>v%1===0?v:v.toFixed(2);const trows=dist.map(d=>{const c=CHIP_COLORS[d.colorIdx];return`<tr><td><span class="chip-dot" style="background:${c.hex}"></span>${c.name}</td><td>$${fv(d.value)}</td><td>${d.perPlayer}</td><td>$${(d.perPlayer*d.value).toFixed(2)}</td></tr>`;}).join('');const brows=dist.map(d=>{const c=CHIP_COLORS[d.colorIdx];return`<tr><td><span class="bank-dot" style="background:${c.hex}"></span>${c.name}</td><td>$${fv(d.value)}</td><td>${d.allocated} dealt</td><td>${d.leftInBank} bank</td></tr>`;}).join('');const whtml=warn.map(w=>`<div class="warning-box"><span>⚠️</span><span>${w}</span></div>`).join('');sec.innerHTML=`<div class="result-card"><div class="result-header"><div class="result-title">Distribution</div><button class="share-btn" onclick="shareConfig()">📋 Copy Link</button></div><div class="result-body"><div class="result-summary"><div class="summary-stat"><div class="stat-val">$${fv(tot)}</div><div class="stat-lbl">Stack Value</div></div><div class="summary-stat"><div class="stat-val">${totC}</div><div class="stat-lbl">Chips/Player</div></div><div class="summary-stat"><div class="stat-val">${bbD>0?bbD+'bb':'—'}</div><div class="stat-lbl">Starting Depth</div></div></div><table class="distribution-table"><thead><tr><th>Color</th><th>Value</th><th>Per Player</th><th>Subtotal</th></tr></thead><tbody>${trows}</tbody></table><div class="bank-section"><div class="bank-title">Bank / Rebuys (${totB} chips)</div><table class="bank-table"><tbody>${brows}</tbody></table></div>${whtml}</div></div>`;}
+function shareConfig(){const url=window.location.href.split('?')[0];const p=new URLSearchParams({buyin:document.getElementById('buyin').value,players:document.getElementById('players').value,sb:document.getElementById('sb').value,bb:document.getElementById('bb').value,chips:JSON.stringify(chips)});navigator.clipboard.writeText(url+'?'+p).then(()=>toast('Link copied!')).catch(()=>toast('Copy failed.'));}
+function loadFromURL(){const p=new URLSearchParams(window.location.search);if(p.get('buyin'))document.getElementById('buyin').value=p.get('buyin');if(p.get('players'))document.getElementById('players').value=p.get('players');if(p.get('sb')){document.getElementById('sb').value=p.get('sb');disableAuto();}if(p.get('bb'))document.getElementById('bb').value=p.get('bb');if(p.get('chips')){try{chips=JSON.parse(p.get('chips'));}catch(e){}}}
+
+/* ── BOOT ── */
+loadFromURL();
+initCalc();
+for(let i=0;i<4;i++) vcAddPlayerRow('', '', false);
+</script>
+</body>
+</html>
