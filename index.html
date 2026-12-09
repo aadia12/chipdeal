@@ -398,8 +398,8 @@ nav a.active{opacity:1;color:var(--gold-light);border-bottom-color:var(--gold);b
 .sw.on::after{transform:translateX(16px)}
 
 /* ══ CALCULATOR PAGE ══ */
-.layout{display:grid;grid-template-columns:1fr 240px;min-height:calc(100vh - 60px);max-width:1200px;margin:0 auto;padding:24px;align-items:start}
-.calc-wrapper{display:flex;flex-direction:column;gap:18px;padding-right:24px}
+.layout{display:grid;grid-template-columns:1fr;min-height:calc(100vh - 60px);max-width:920px;margin:0 auto;padding:24px;align-items:start}
+.calc-wrapper{display:flex;flex-direction:column;gap:18px}
 .page-title{font-family:'Bebas Neue',sans-serif;font-size:2.4rem;color:var(--gold);letter-spacing:3px;line-height:1}
 .page-subtitle{font-size:.85rem;color:var(--cream-dark);opacity:.72;margin-top:3px;font-weight:300}
 .card{background:var(--card-bg);color:var(--text-dark);border-radius:12px;padding:22px;box-shadow:var(--shadow-heavy);border:1px solid rgba(201,168,76,.14)}
@@ -469,22 +469,6 @@ nav a.active{opacity:1;color:var(--gold-light);border-bottom-color:var(--gold);b
 .toggle::after{content:'';position:absolute;width:15px;height:15px;background:white;border-radius:50%;top:3px;left:3px;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .toggle.on::after{transform:translateX(17px)}
 
-/* SIDEBAR */
-.sidebar{position:sticky;top:24px;display:flex;flex-direction:column;gap:14px}
-.ad-block{background:rgba(5,25,18,.7);border:1px solid rgba(201,168,76,.22);border-radius:12px;overflow:hidden;transition:transform .2s,box-shadow .2s}
-.ad-block:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(0,0,0,.28)}
-.ad-label{font-size:.58rem;text-transform:uppercase;letter-spacing:2px;color:rgba(245,239,224,.28);padding:5px 11px 3px;background:rgba(0,0,0,.2);font-weight:600}
-.ad-slot{padding:14px;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;text-align:center;cursor:pointer;text-decoration:none}
-.ad-slot .ad-icon{font-size:2.2rem}
-.ad-slot .ad-name{font-family:'Bebas Neue',sans-serif;font-size:1.05rem;letter-spacing:2px;color:var(--gold)}
-.ad-slot .ad-tagline{font-size:.7rem;color:rgba(245,239,224,.55);line-height:1.4;max-width:150px}
-.ad-slot .ad-cta{margin-top:5px;padding:5px 14px;background:var(--gold);color:var(--felt);border-radius:4px;font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:1px}
-.advertise-box{border:2px dashed rgba(201,168,76,.28);border-radius:12px;padding:18px 14px;text-align:center;cursor:pointer;transition:all .2s}
-.advertise-box:hover{border-color:var(--gold);background:rgba(201,168,76,.05)}
-.advertise-box .av-icon{font-size:1.6rem;margin-bottom:7px}
-.advertise-box .av-title{font-family:'Bebas Neue',sans-serif;font-size:.95rem;letter-spacing:2px;color:var(--gold);margin-bottom:5px}
-.advertise-box .av-text{font-size:.7rem;color:rgba(245,239,224,.45);line-height:1.5;margin-bottom:10px}
-.advertise-box .av-cta{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--gold);border:1px solid var(--gold);padding:5px 13px;border-radius:4px;display:inline-block}
 
 .runout-pick{
   flex:1;padding:10px 6px;
@@ -545,8 +529,6 @@ nav a.active{opacity:1;color:var(--gold-light);border-bottom-color:var(--gold);b
 @media(max-width:780px){
   .layout{grid-template-columns:1fr;padding:14px}
   .calc-wrapper{padding-right:0}
-  .sidebar{position:static;flex-direction:row;flex-wrap:wrap}
-  .ad-block,.advertise-box{flex:1 1 calc(50% - 7px)}
   .field-grid,.field-grid.three{grid-template-columns:1fr}
   .vc-players-grid{grid-template-columns:repeat(auto-fill,minmax(148px,1fr))}
   .quick-bets{display:none}
@@ -715,7 +697,6 @@ nav a.active{opacity:1;color:var(--gold-light);border-bottom-color:var(--gold);b
     <a onclick="showPage('nochips')" id="nav-nochips" class="active">No Chips <span class="badge-primary">PLAY</span></a>
     <a onclick="showPage('calc')" id="nav-calc">Calculator</a>
     <a onclick="showPage('about')" id="nav-about">About</a>
-    <a href="#">Advertise</a>
   </nav>
 </header>
 
@@ -917,16 +898,6 @@ nav a.active{opacity:1;color:var(--gold-light);border-bottom-color:var(--gold);b
       </div>
       <div id="resultSection"></div>
     </div>
-    <aside class="sidebar">
-      <div class="ad-block"><div class="ad-label">Sponsored</div>
-        <a class="ad-slot" href="#" onclick="return false"><div class="ad-icon">🃏</div><div class="ad-name">Ace Card Shop</div><div class="ad-tagline">Premium poker sets, chips & accessories.</div><div class="ad-cta">Shop Now</div></a></div>
-      <div class="ad-block"><div class="ad-label">Sponsored</div>
-        <a class="ad-slot" href="#" onclick="return false"><div class="ad-icon">🍺</div><div class="ad-name">DraftKing Snacks</div><div class="ad-tagline">Game night fuel. Curated for poker players.</div><div class="ad-cta">Order Now</div></a></div>
-      <div class="advertise-box" onclick="alert('Contact ads@chipdeal.com to advertise here!')">
-        <div class="av-icon">📣</div><div class="av-title">Advertise Here</div>
-        <div class="av-text">Reach thousands of home poker players every week.</div>
-        <div class="av-cta">Get in Touch</div></div>
-    </aside>
   </div>
 </div>
 
@@ -1379,8 +1350,16 @@ function buildSidePots() {
   const contributors = G.players.filter(p => p.handContrib > 0);
   if(contributors.length === 0) return [];
 
-  // All unique contribution levels, sorted ascending
-  const caps = [...new Set(contributors.map(p => p.handContrib))].sort((a,b)=>a-b);
+  // A new pot starts only where a player still in the hand is all-in for less than
+  // the others. Uneven bets mid-round (a small blind that hasn't called yet) and
+  // folded players' chips never start a pot of their own: folded chips simply go
+  // into whichever pots they reach.
+  const live = G.players.filter(p => p.status !== 'folded');
+  const top = Math.max(...contributors.map(p => p.handContrib));
+  const caps = [...new Set([
+    ...live.filter(p => p.status === 'allin' && p.handContrib > 0).map(p => p.handContrib),
+    top
+  ])].sort((a,b)=>a-b);
 
   const pots = [];
   let prevCap = 0;
@@ -1391,21 +1370,23 @@ function buildSidePots() {
     G.players.forEach(p => {
       amount += Math.min(p.handContrib, cap) - Math.min(p.handContrib, prevCap);
     });
+    amount = snap(amount);
 
     if(amount <= 0) { prevCap = cap; continue; }
 
-    // Eligible: contributed at least up to this cap level AND not folded
-    const eligible = G.players.filter(p =>
-      p.handContrib >= cap && p.status !== 'folded'
-    ).map(p => p.id);
+    // Eligible: players still in the hand who put in more than the level below.
+    // (Below the top level that is the same as reaching this cap, since every
+    // all-in amount is itself a cap.)
+    const eligible = live.filter(p => p.handContrib > prevCap).map(p => p.id);
 
-    pots.push({ amount, eligible, cap });
+    if(eligible.length === 0 && pots.length > 0) {
+      // Only folded players reached this level: their chips join the pot below.
+      pots[pots.length - 1].amount = snap(pots[pots.length - 1].amount + amount);
+    } else {
+      pots.push({ amount, eligible: eligible.length ? eligible : live.map(p => p.id), cap });
+    }
     prevCap = cap;
   }
-
-  // Any excess contribution beyond the highest all-in cap stays in its own pot
-  // (this handles the case where active players bet more than an all-in player)
-  // Already covered above since active players' full handContrib is included.
 
   return pots;
 }
@@ -2517,7 +2498,8 @@ function toast(msg) {
    CALCULATOR
 ═══════════════════════════════════════════ */
 const CHIP_COLORS=[{name:'White',hex:'#f0f0f0'},{name:'Red',hex:'#e03a3a'},{name:'Blue',hex:'#3a6bca'},{name:'Green',hex:'#2eab52'},{name:'Black',hex:'#1a1a1a'},{name:'Purple',hex:'#8a3ac9'},{name:'Yellow',hex:'#e0c020'},{name:'Pink',hex:'#e060a0'},{name:'Orange',hex:'#e07030'},{name:'Gray',hex:'#909090'}];
-let chips=[{colorIdx:0,value:1,count:100},{colorIdx:1,value:5,count:100},{colorIdx:2,value:10,count:60},{colorIdx:3,value:25,count:40},{colorIdx:4,value:100,count:20}];
+// Default example: a 300-chip home set valued for the default $20 game ($0.10/$0.20 blinds).
+let chips=[{colorIdx:0,value:0.1,count:100},{colorIdx:1,value:0.25,count:100},{colorIdx:2,value:1,count:60},{colorIdx:3,value:5,count:40},{colorIdx:4,value:25,count:20}];
 let autoBlindMode=true, markedMode=false;
 function initCalc(){renderChipRows();setAutoBlind();autoUpdate();}
 function adj(id,d){const el=document.getElementById(id);let v=parseInt(el.value)+d;if(id==='players')v=Math.max(2,Math.min(20,v));el.value=v;autoUpdate();}
@@ -2529,7 +2511,48 @@ function renderChipRows(){const c=document.getElementById('chipRows');c.innerHTM
 function cycleColor(i){chips[i].colorIdx=(chips[i].colorIdx+1)%CHIP_COLORS.length;renderChipRows();autoUpdate();}
 function addChip(){const used=chips.map(c=>c.colorIdx);let next=0;for(let ci=0;ci<CHIP_COLORS.length;ci++){if(!used.includes(ci)){next=ci;break;}}chips.push({colorIdx:next,value:0,count:0});renderChipRows();autoUpdate();}
 function autoUpdate(){if(autoBlindMode)setAutoBlind();calculate();}
-function calculate(){const buyin=parseFloat(document.getElementById('buyin').value)||0,players=parseInt(document.getElementById('players').value)||0,sb=parseFloat(document.getElementById('sb').value)||0,bb=parseFloat(document.getElementById('bb').value)||0;const sec=document.getElementById('resultSection');const warn=[];const valid=chips.filter(c=>c.value>0&&c.count>0);if(buyin<=0||players<=0||valid.length===0){sec.innerHTML=`<div class="result-card"><div class="result-body"><div class="empty-state"><div class="big">🃏</div>Enter your buy-in, players, and chip inventory.</div></div></div>`;return;}const sorted=[...valid].sort((a,b)=>a.value-b.value);if(sorted[0].value>sb&&sb>0)warn.push(`Smallest chip ($${sorted[0].value}) > small blind ($${sb}).`);let rem=buyin;const dist=[];for(let ci=sorted.length-1;ci>=0;ci--){const chip=sorted[ci];const pp=Math.min(Math.floor(rem/chip.value),Math.floor(chip.count/players));dist.push({...chip,perPlayer:pp,allocated:pp*players,leftInBank:chip.count-pp*players});rem-=pp*chip.value;}dist.reverse();const tot=dist.reduce((s,d)=>s+d.perPlayer*d.value,0),totC=dist.reduce((s,d)=>s+d.perPlayer,0),totB=dist.reduce((s,d)=>s+d.leftInBank,0),bbD=bb>0?Math.round(tot/bb):0;if(Math.abs(tot-buyin)>0.01)warn.push(`Stack ($${tot.toFixed(2)}) doesn't match buy-in ($${buyin}).`);if(bbD>0&&(bbD<50||bbD>200))warn.push(`Starting depth ${bbD} BBs — ideal 50–150 BBs.`);const fv=v=>v%1===0?v:v.toFixed(2);const trows=dist.map(d=>{const c=CHIP_COLORS[d.colorIdx];return`<tr><td><span class="chip-dot" style="background:${c.hex}"></span>${c.name}</td><td>$${fv(d.value)}</td><td>${d.perPlayer}</td><td>$${(d.perPlayer*d.value).toFixed(2)}</td></tr>`;}).join('');const brows=dist.map(d=>{const c=CHIP_COLORS[d.colorIdx];return`<tr><td><span class="bank-dot" style="background:${c.hex}"></span>${c.name}</td><td>$${fv(d.value)}</td><td>${d.allocated} dealt</td><td>${d.leftInBank} bank</td></tr>`;}).join('');const whtml=warn.map(w=>`<div class="warning-box"><span>⚠️</span><span>${w}</span></div>`).join('');sec.innerHTML=`<div class="result-card"><div class="result-header"><div class="result-title">Distribution</div><button class="share-btn" onclick="shareConfig()">📋 Copy Link</button></div><div class="result-body"><div class="result-summary"><div class="summary-stat"><div class="stat-val">$${fv(tot)}</div><div class="stat-lbl">Stack Value</div></div><div class="summary-stat"><div class="stat-val">${totC}</div><div class="stat-lbl">Chips/Player</div></div><div class="summary-stat"><div class="stat-val">${bbD>0?bbD+'bb':'—'}</div><div class="stat-lbl">Starting Depth</div></div></div><table class="distribution-table"><thead><tr><th>Color</th><th>Value</th><th>Per Player</th><th>Subtotal</th></tr></thead><tbody>${trows}</tbody></table><div class="bank-section"><div class="bank-title">Bank / Rebuys (${totB} chips)</div><table class="bank-table"><tbody>${brows}</tbody></table></div>${whtml}</div></div>`;}
+/*
+  Builds each player's stack from the small chips up, the way a dealer would:
+  1. Give enough of each chip to make change for the next chip up (two lots of change
+     in the smallest chip, since that one pays the blinds).
+  2. Make up the rest of the buy-in from the biggest useful chip down.
+  Chips worth more than a quarter of the buy-in stay in the bank unless they're needed
+  to reach it. `sorted` is the chip set, smallest value first. Works in cents, so
+  values like $0.10 add up exactly.
+*/
+function distributeChips(sorted,buyin,players){
+  const cents=v=>Math.round(v*100);
+  const target=cents(buyin);
+  const dist=sorted.map(c=>({...c,perPlayer:0,maxPer:Math.floor(c.count/players),v:cents(c.value)}));
+  const fits=dist.filter(d=>d.v>0&&d.v<=target&&d.maxPer>0);
+  let useful=fits.filter(d=>d.v*4<=target);
+  if(useful.length===0)useful=fits.slice(0,1);
+  let rem=target;
+  const give=(d,n)=>{n=Math.max(0,Math.min(n,d.maxPer-d.perPlayer,Math.floor(rem/d.v)));d.perPlayer+=n;rem-=n*d.v;};
+  for(let i=0;i<useful.length-1;i++){
+    const d=useful[i],next=useful[i+1];
+    give(d,Math.ceil((i===0?2:1)*next.v/d.v));
+  }
+  [...useful].reverse().forEach(d=>give(d,Infinity));
+  if(rem>0)fits.filter(d=>!useful.includes(d)).forEach(d=>give(d,Infinity));
+  if(rem>0)[...fits].reverse().forEach(d=>give(d,Infinity));
+  if(rem>0){
+    // Still short (the chips handed out can't add up to the buy-in): trade back
+    // small chips one at a time and refill from the top until it comes out exact.
+    const base=dist.map(d=>d.perPlayer),baseRem=rem;
+    const reset=()=>{dist.forEach((d,i)=>d.perPlayer=base[i]);rem=baseRem;};
+    search: for(const d of fits){
+      for(let k=1;k<=base[dist.indexOf(d)];k++){
+        reset();d.perPlayer-=k;rem+=k*d.v;
+        [...fits].reverse().forEach(x=>{if(x!==d)give(x,Infinity);});
+        if(rem===0)break search;
+      }
+    }
+    if(rem>0)reset();
+  }
+  return dist.map(({maxPer,v,...d})=>({...d,allocated:d.perPlayer*players,leftInBank:d.count-d.perPlayer*players}));
+}
+function calculate(){const buyin=parseFloat(document.getElementById('buyin').value)||0,players=parseInt(document.getElementById('players').value)||0,sb=parseFloat(document.getElementById('sb').value)||0,bb=parseFloat(document.getElementById('bb').value)||0;const sec=document.getElementById('resultSection');const warn=[];const valid=chips.filter(c=>c.value>0&&c.count>0);if(buyin<=0||players<=0||valid.length===0){sec.innerHTML=`<div class="result-card"><div class="result-body"><div class="empty-state"><div class="big">🃏</div>Enter your buy-in, players, and chip inventory.</div></div></div>`;return;}const sorted=[...valid].sort((a,b)=>a.value-b.value);if(sorted[0].value>sb&&sb>0)warn.push(`Smallest chip ($${sorted[0].value}) > small blind ($${sb}).`);const dist=distributeChips(sorted,buyin,players);const tot=Math.round(dist.reduce((s,d)=>s+d.perPlayer*d.value,0)*100)/100,totC=dist.reduce((s,d)=>s+d.perPlayer,0),totB=dist.reduce((s,d)=>s+d.leftInBank,0),bbD=bb>0?Math.round(tot/bb):0;if(Math.abs(tot-buyin)>0.01)warn.push(`Stack ($${tot.toFixed(2)}) doesn't match buy-in ($${buyin}).`);if(bbD>0&&(bbD<50||bbD>200))warn.push(`Starting depth ${bbD} BBs — ideal 50–150 BBs.`);const fv=v=>v%1===0?v:v.toFixed(2);const trows=dist.map(d=>{const c=CHIP_COLORS[d.colorIdx];return`<tr><td><span class="chip-dot" style="background:${c.hex}"></span>${c.name}</td><td>$${fv(d.value)}</td><td>${d.perPlayer}</td><td>$${(d.perPlayer*d.value).toFixed(2)}</td></tr>`;}).join('');const brows=dist.map(d=>{const c=CHIP_COLORS[d.colorIdx];return`<tr><td><span class="bank-dot" style="background:${c.hex}"></span>${c.name}</td><td>$${fv(d.value)}</td><td>${d.allocated} dealt</td><td>${d.leftInBank} bank</td></tr>`;}).join('');const whtml=warn.map(w=>`<div class="warning-box"><span>⚠️</span><span>${w}</span></div>`).join('');sec.innerHTML=`<div class="result-card"><div class="result-header"><div class="result-title">Distribution</div><button class="share-btn" onclick="shareConfig()">📋 Copy Link</button></div><div class="result-body"><div class="result-summary"><div class="summary-stat"><div class="stat-val">$${fv(tot)}</div><div class="stat-lbl">Stack Value</div></div><div class="summary-stat"><div class="stat-val">${totC}</div><div class="stat-lbl">Chips/Player</div></div><div class="summary-stat"><div class="stat-val">${bbD>0?bbD+'bb':'—'}</div><div class="stat-lbl">Starting Depth</div></div></div><table class="distribution-table"><thead><tr><th>Color</th><th>Value</th><th>Per Player</th><th>Subtotal</th></tr></thead><tbody>${trows}</tbody></table><div class="bank-section"><div class="bank-title">Bank / Rebuys (${totB} chips)</div><table class="bank-table"><tbody>${brows}</tbody></table></div>${whtml}</div></div>`;}
 function shareConfig(){const url=window.location.href.split('?')[0];const p=new URLSearchParams({buyin:document.getElementById('buyin').value,players:document.getElementById('players').value,sb:document.getElementById('sb').value,bb:document.getElementById('bb').value,chips:JSON.stringify(chips)});navigator.clipboard.writeText(url+'?'+p).then(()=>toast('Link copied!')).catch(()=>toast('Copy failed.'));}
 function loadFromURL(){const p=new URLSearchParams(window.location.search);if(p.get('buyin'))document.getElementById('buyin').value=p.get('buyin');if(p.get('players'))document.getElementById('players').value=p.get('players');if(p.get('sb')){document.getElementById('sb').value=p.get('sb');disableAuto();}if(p.get('bb'))document.getElementById('bb').value=p.get('bb');if(p.get('chips')){try{chips=JSON.parse(p.get('chips'));}catch(e){}}}
 
